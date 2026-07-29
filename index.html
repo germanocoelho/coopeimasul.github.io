@@ -2318,7 +2318,7 @@ nav.main.aberto .nav-hamburguer span:nth-child(3){transform:translateY(-7.5px) r
       <div class="bloco"><b>Quero ser cooperado</b><p>Preencha a ficha de proposta de admissão on-line. Sua liderança comunitária e o Conselho de Administração analisam o pedido, na forma do art. 30 da Lei nº 5.764/1971 e do Estatuto Social.</p>
         <button class="btn ficha mini-ficha" id="btnAbrirFicha2" type="button">Preencher ficha agora</button>
       </div>
-      <div class="bloco"><b>E-mail</b><p class="mono" id="ctEmail">contato@coopeimasul.com.br</p><b style="margin-top:12px">WhatsApp</b><p class="mono" id="ctFone">(67) 9 0000-0000</p></div>
+      <div class="bloco"><b>E-mail</b><p class="mono" id="ctEmail">contato@coopims.com.br</p><b style="margin-top:12px">WhatsApp</b><p class="mono" id="ctFone">(67) 9 0000-0000</p></div>
       <div class="bloco"><b>Sede</b><p id="ctEnd">Campo Grande, Mato Grosso do Sul</p><b style="margin-top:12px">Domínio oficial</b><p class="mono">www.coopims.com.br</p></div>
     </div>
   </div>
@@ -2920,7 +2920,7 @@ var SEED_COOPERADOS_V1 = [{"id": "seed001", "matricula": "COOP-0001", "nome": "E
 var db = {
   cooperados: [], docs: [], noticias: [], maquinas: [], comissoes: [],
   diretoria: [], galeria: [], propostas: [], atos: [],
-  contato: { email:'contato@coopeimasul.com.br', fone:'(67) 9 0000-0000', endereco:'Campo Grande, Mato Grosso do Sul' }
+  contato: { email:'contato@coopims.com.br', fone:'(67) 9 0000-0000', endereco:'Campo Grande, Mato Grosso do Sul' }
 };
 
 /* ---------- utilidades ---------- */
@@ -2970,7 +2970,7 @@ var SEED_GALERIA_V1 = [];
 var SEED_NOTICIAS_V1 = [];
 var SEED_MAQUINAS_V1 = [];
 var SEED_COMISSOES_V1 = [];
-var SEED_CONTATO_V1 = { email:'contato@coopeimasul.com.br', fone:'(67) 9 0000-0000', endereco:'Campo Grande, Mato Grosso do Sul' };
+var SEED_CONTATO_V1 = { email:'contato@coopims.com.br', fone:'(67) 9 0000-0000', endereco:'Campo Grande, Mato Grosso do Sul' };
 function aplicarSeedGenerico(campo, seedArr){
   if (!seedArr || !seedArr.length) return;
   var mudou = false;
@@ -2982,7 +2982,7 @@ function aplicarSeedGenerico(campo, seedArr){
   if (mudou) salvarLocal();
 }
 function aplicarSeedContato(){
-  if (SEED_CONTATO_V1 && (!db.contato || !db.contato.email || db.contato.email === 'contato@coopeimasul.com.br')){
+  if (SEED_CONTATO_V1 && (!db.contato || !db.contato.email || db.contato.email === 'contato@coopims.com.br')){
     db.contato = JSON.parse(JSON.stringify(SEED_CONTATO_V1));
   }
 }
