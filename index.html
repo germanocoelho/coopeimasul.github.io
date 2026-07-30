@@ -5147,7 +5147,7 @@ function verificarFichaPessoal(){
 function mostrarFichaPessoalErro(){
   document.body.classList.add('modo-ficha-pessoal');
   var el = $('fichaPessoalConteudo');
-  el.innerHTML = '<div class="fp-cabecalho"><h2>Link não encontrado</h2><p>Este link pode ter expirado ou estar incorreto. Fale com a Diretoria da COOPIMS para receber um novo link.</p></div>';
+  el.innerHTML = '<div class="fp-cabecalho"><h2>' + window.COOPIMS_t('fp_erro_titulo') + '</h2><p>' + window.COOPIMS_t('fp_erro_texto') + '</p></div>';
   $('fichaPessoalView').style.display = 'block';
 }
 function mostrarFichaPessoal(c){
@@ -5155,13 +5155,13 @@ function mostrarFichaPessoal(c){
   var el = $('fichaPessoalConteudo');
 
   var camposPessoais = [
-    { rot:'RG', ok: !!c.rg },
-    { rot:'Estado civil', ok: !!c.estadoCivil },
-    { rot:'Profissão', ok: !!c.profissao },
-    { rot:'Endereço completo', ok: !!c.endereco },
-    { rot:'Telefone / WhatsApp', ok: !!c.fone },
-    { rot:'E-mail', ok: !!c.email },
-    { rot:'Foto de rosto', ok: !!c.foto }
+    { rot:window.COOPIMS_t('fp_rg'), ok: !!c.rg },
+    { rot:window.COOPIMS_t('fp_estadocivil'), ok: !!c.estadoCivil },
+    { rot:window.COOPIMS_t('fp_profissao'), ok: !!c.profissao },
+    { rot:window.COOPIMS_t('fp_endereco'), ok: !!c.endereco },
+    { rot:window.COOPIMS_t('fp_telefone'), ok: !!c.fone },
+    { rot:window.COOPIMS_t('fp_email'), ok: !!c.email },
+    { rot:window.COOPIMS_t('fp_foto'), ok: !!c.foto }
   ];
   var totalPessoal = camposPessoais.length;
   var okPessoal = camposPessoais.filter(function(x){ return x.ok; }).length;
@@ -5173,7 +5173,7 @@ function mostrarFichaPessoal(c){
     var recebido = reg && (reg.status === 'recebido' || reg.status === 'aprovado');
     return '<div class="fp-item ' + (aprovado ? 'ok' : 'falta') + '">'
       + '<span class="icone">' + (aprovado ? '✓' : (recebido ? '…' : '!')) + '</span>'
-      + '<span>' + esc(d.nome) + (recebido && !aprovado ? ': recebido, em análise' : '') + '</span>'
+      + '<span>' + esc(d.nome) + (recebido && !aprovado ? window.COOPIMS_t('fp_docs_recebido') : '') + '</span>'
       + '</div>';
   }).join('');
 
@@ -5191,37 +5191,37 @@ function mostrarFichaPessoal(c){
 
   el.innerHTML =
     '<div class="fp-cabecalho">'
-      + '<h2>Olá, ' + esc(c.nome.split(' ')[0]) + '!</h2>'
-      + '<p>Esta é a sua ficha pessoal na COOPIMS, matrícula ' + esc(c.matricula) + '. Só você e a Diretoria têm acesso a esta página.</p>'
+      + '<h2>' + window.COOPIMS_t('fp_ola', {name: esc(c.nome.split(' ')[0])}) + '</h2>'
+      + '<p>' + window.COOPIMS_t('fp_intro', {mat: esc(c.matricula)}) + '</p>'
     + '</div>'
     + '<div class="fp-bloco">'
-      + '<h3>Seu progresso de cadastro</h3>'
+      + '<h3>' + window.COOPIMS_t('fp_progresso_titulo') + '</h3>'
       + '<div class="fp-progresso-barra"><div class="fp-progresso-fill" style="width:' + progressoPct + '%"></div></div>'
-      + '<p style="font-size:12.5px;color:#5B736C">' + progressoOk + ' de ' + progressoTotal + ' itens completos (' + progressoPct + '%)</p>'
+      + '<p style="font-size:12.5px;color:#5B736C">' + window.COOPIMS_t('fp_progresso_texto', {ok:progressoOk, total:progressoTotal, pct:progressoPct}) + '</p>'
     + '</div>'
     + '<div class="fp-bloco">'
-      + '<h3>📋 Seus dados pessoais</h3>'
+      + '<h3>' + window.COOPIMS_t('fp_dados_titulo') + '</h3>'
       + pessoalHtml
     + '</div>'
     + '<div class="fp-bloco">'
-      + '<h3>📸 Sua foto</h3>'
+      + '<h3>' + window.COOPIMS_t('fp_foto_titulo') + '</h3>'
       + (c.foto ? '<div style="text-align:center;margin-bottom:10px"><img src="' + esc(c.foto) + '" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:50%;border:3px solid var(--ouro)"></div>' : '')
-      + '<p style="font-size:12.5px;color:#5B736C;margin-bottom:10px">' + (c.foto ? 'Sua foto já está cadastrada. Quer trocar?' : 'Envie uma foto do seu rosto para aparecer no mapa de cooperados e na sua ficha.') + '</p>'
-      + '<button type="button" class="btn mini verde" id="btnEnviarFotoFicha">📷 ' + (c.foto ? 'Trocar minha foto' : 'Enviar minha foto') + '</button>'
+      + '<p style="font-size:12.5px;color:#5B736C;margin-bottom:10px">' + (c.foto ? window.COOPIMS_t('fp_foto_ja') : window.COOPIMS_t('fp_foto_enviar')) + '</p>'
+      + '<button type="button" class="btn mini verde" id="btnEnviarFotoFicha">' + (c.foto ? window.COOPIMS_t('fp_foto_btn_trocar') : window.COOPIMS_t('fp_foto_btn_enviar')) + '</button>'
       + '<input type="file" id="fpFotoArquivo" accept="image/*" capture="user" style="display:none">'
       + '<div class="ficha-nota" id="fpFotoStatus" style="margin-top:6px"></div>'
       + '<div id="fpFotoAvisoWrap"></div>'
     + '</div>'
     + '<div class="fp-bloco">'
-      + '<h3>📄 Seus documentos</h3>'
+      + '<h3>' + window.COOPIMS_t('fp_docs_titulo') + '</h3>'
       + docsHtml
       + '<div class="fp-envio">'
-        + '<strong>Como enviar o que falta:</strong><br>'
-        + 'Tire uma foto ou escaneie os documentos e envie por e-mail. Se recebeu esta ficha por WhatsApp, também pode responder a mesma conversa com as fotos.'
-        + '<br><a class="btn mini mail" href="' + mailtoEnvio + '">✉️ Enviar por e-mail</a>'
+        + '<strong>' + window.COOPIMS_t('fp_envio_titulo') + '</strong><br>'
+        + window.COOPIMS_t('fp_envio_texto')
+        + '<br><a class="btn mini mail" href="' + mailtoEnvio + '">' + window.COOPIMS_t('fp_envio_btn') + '</a>'
       + '</div>'
     + '</div>'
-    + '<p class="fp-rodape-msg">COOPIMS · Cooperativa Estadual Indígena de Mato Grosso do Sul<br>Dúvidas? Fale com a Diretoria pelo mesmo canal em que recebeu este link.</p>';
+    + '<p class="fp-rodape-msg">' + window.COOPIMS_t('fp_rodape') + '</p>';
 
   $('fichaPessoalView').style.display = 'block';
 
@@ -5241,11 +5241,11 @@ function mostrarFichaPessoal(c){
         divFoto.innerHTML = '<img src="' + esc(secureUrl) + '" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:50%;border:3px solid var(--ouro)">';
         blocoFoto.insertBefore(divFoto, blocoFoto.firstChild.nextSibling);
       }
-      btnFoto.textContent = '📷 Trocar minha foto';
+      btnFoto.textContent = window.COOPIMS_t('fp_foto_btn_trocar');
       $('fpFotoAvisoWrap').innerHTML =
         '<div class="fp-envio" style="margin-top:10px">'
-        + '<strong>Quase lá!</strong> Agora avise a Diretoria para aprovar sua foto:'
-        + '<br><a class="btn mini whats" href="https://wa.me/?text=' + encodeURIComponent(msgAviso) + '" target="_blank" rel="noopener">📱 Avisar a Diretoria</a>'
+        + '<strong>' + window.COOPIMS_t('fp_quaselah_titulo') + '</strong> ' + window.COOPIMS_t('fp_quaselah_texto')
+        + '<br><a class="btn mini whats" href="https://wa.me/?text=' + encodeURIComponent(msgAviso) + '" target="_blank" rel="noopener">' + window.COOPIMS_t('fp_avisar_btn') + '</a>'
         + '</div>';
     });
   }
@@ -5725,6 +5725,48 @@ document.addEventListener('DOMContentLoaded', function(){
   ficha_enviar: {"pt": "Enviar proposta de admissão", "en": "Submit membership proposal", "es": "Enviar propuesta de admisión", "fr": "Soumettre la demande d'adhésion"},
   ficha_cancelar: {"pt": "Cancelar", "en": "Cancel", "es": "Cancelar", "fr": "Annuler"}
 });
+
+    Object.assign(I18N, {
+  fp_ola: {"pt": "Olá, {name}!", "en": "Hello, {name}!", "es": "¡Hola, {name}!", "fr": "Bonjour, {name} !"},
+  fp_intro: {"pt": "Esta é a sua ficha pessoal na COOPIMS, matrícula {mat}. Só você e a Diretoria têm acesso a esta página.", "en": "This is your personal record at COOPIMS, member ID {mat}. Only you and the Board have access to this page.", "es": "Esta es su ficha personal en COOPIMS, matrícula {mat}. Solo usted y la Directiva tienen acceso a esta página.", "fr": "Ceci est votre fiche personnelle à la COOPIMS, matricule {mat}. Seuls vous et la Direction avez accès à cette page."},
+  fp_progresso_titulo: {"pt": "Seu progresso de cadastro", "en": "Your registration progress", "es": "Su progreso de registro", "fr": "Votre progression d'inscription"},
+  fp_progresso_texto: {"pt": "{ok} de {total} itens completos ({pct}%)", "en": "{ok} of {total} items complete ({pct}%)", "es": "{ok} de {total} elementos completos ({pct}%)", "fr": "{ok} sur {total} éléments complétés ({pct}%)"},
+  fp_dados_titulo: {"pt": "📋 Seus dados pessoais", "en": "📋 Your personal information", "es": "📋 Sus datos personales", "fr": "📋 Vos informations personnelles"},
+  fp_rg: {"pt": "RG", "en": "ID Document (RG)", "es": "Documento de identidad (RG)", "fr": "Pièce d'identité (RG)"},
+  fp_estadocivil: {"pt": "Estado civil", "en": "Marital status", "es": "Estado civil", "fr": "État civil"},
+  fp_profissao: {"pt": "Profissão", "en": "Occupation", "es": "Profesión", "fr": "Profession"},
+  fp_endereco: {"pt": "Endereço completo", "en": "Full address", "es": "Dirección completa", "fr": "Adresse complète"},
+  fp_telefone: {"pt": "Telefone / WhatsApp", "en": "Phone / WhatsApp", "es": "Teléfono / WhatsApp", "fr": "Téléphone / WhatsApp"},
+  fp_email: {"pt": "E-mail", "en": "Email", "es": "Correo electrónico", "fr": "E-mail"},
+  fp_foto: {"pt": "Foto de rosto", "en": "Face photo", "es": "Foto de rostro", "fr": "Photo du visage"},
+  fp_foto_titulo: {"pt": "📸 Sua foto", "en": "📸 Your photo", "es": "📸 Su foto", "fr": "📸 Votre photo"},
+  fp_foto_ja: {"pt": "Sua foto já está cadastrada. Quer trocar?", "en": "Your photo is already registered. Want to change it?", "es": "Su foto ya está registrada. ¿Quiere cambiarla?", "fr": "Votre photo est déjà enregistrée. Voulez-vous la changer ?"},
+  fp_foto_enviar: {"pt": "Envie uma foto do seu rosto para aparecer no mapa de cooperados e na sua ficha.", "en": "Upload a photo of your face to appear on the member map and on your record.", "es": "Envíe una foto de su rostro para aparecer en el mapa de cooperados y en su ficha.", "fr": "Envoyez une photo de votre visage pour apparaître sur la carte des coopérateurs et sur votre fiche."},
+  fp_foto_btn_trocar: {"pt": "📷 Trocar minha foto", "en": "📷 Change my photo", "es": "📷 Cambiar mi foto", "fr": "📷 Changer ma photo"},
+  fp_foto_btn_enviar: {"pt": "📷 Enviar minha foto", "en": "📷 Upload my photo", "es": "📷 Enviar mi foto", "fr": "📷 Envoyer ma photo"},
+  fp_docs_titulo: {"pt": "📄 Seus documentos", "en": "📄 Your documents", "es": "📄 Sus documentos", "fr": "📄 Vos documents"},
+  fp_docs_recebido: {"pt": ": recebido, em análise", "en": ": received, under review", "es": ": recibido, en análisis", "fr": ": reçu, en cours d'examen"},
+  fp_envio_titulo: {"pt": "Como enviar o que falta:", "en": "How to send what's missing:", "es": "Cómo enviar lo que falta:", "fr": "Comment envoyer ce qui manque :"},
+  fp_envio_texto: {"pt": "Tire uma foto ou escaneie os documentos e envie por e-mail. Se recebeu esta ficha por WhatsApp, também pode responder a mesma conversa com as fotos.", "en": "Take a photo or scan the documents and send them by email. If you received this form via WhatsApp, you can also reply to the same conversation with the photos.", "es": "Tome una foto o escanee los documentos y envíelos por correo electrónico. Si recibió esta ficha por WhatsApp, también puede responder a la misma conversación con las fotos.", "fr": "Prenez une photo ou scannez les documents et envoyez-les par e-mail. Si vous avez reçu ce formulaire par WhatsApp, vous pouvez aussi répondre à la même conversation avec les photos."},
+  fp_envio_btn: {"pt": "✉️ Enviar por e-mail", "en": "✉️ Send by email", "es": "✉️ Enviar por correo", "fr": "✉️ Envoyer par e-mail"},
+  fp_rodape: {"pt": "COOPIMS · Cooperativa Estadual Indígena de Mato Grosso do Sul<br>Dúvidas? Fale com a Diretoria pelo mesmo canal em que recebeu este link.", "en": "COOPIMS · Mato Grosso do Sul State Indigenous Cooperative<br>Questions? Contact the Board through the same channel you received this link.", "es": "COOPIMS · Cooperativa Estadual Indígena de Mato Grosso do Sul<br>¿Dudas? Hable con la Directiva por el mismo canal en que recibió este enlace.", "fr": "COOPIMS · Coopérative Indigène de l'État du Mato Grosso do Sul<br>Des questions ? Contactez la Direction par le même canal que celui utilisé pour recevoir ce lien."},
+  fp_quaselah_titulo: {"pt": "Quase lá!", "en": "Almost there!", "es": "¡Casi listo!", "fr": "Presque terminé !"},
+  fp_quaselah_texto: {"pt": "Agora avise a Diretoria para aprovar sua foto:", "en": "Now let the Board know so they can approve your photo:", "es": "Ahora avise a la Directiva para que apruebe su foto:", "fr": "Prévenez maintenant la Direction pour qu'elle approuve votre photo :"},
+  fp_avisar_btn: {"pt": "📱 Avisar a Diretoria", "en": "📱 Notify the Board", "es": "📱 Avisar a la Directiva", "fr": "📱 Prévenir la Direction"},
+  fp_erro_titulo: {"pt": "Link não encontrado", "en": "Link not found", "es": "Enlace no encontrado", "fr": "Lien introuvable"},
+  fp_erro_texto: {"pt": "Este link pode ter expirado ou estar incorreto. Fale com a Diretoria da COOPIMS para receber um novo link.", "en": "This link may have expired or be incorrect. Contact the COOPIMS Board to receive a new link.", "es": "Este enlace puede haber expirado o ser incorrecto. Hable con la Directiva de COOPIMS para recibir un nuevo enlace.", "fr": "Ce lien a peut-être expiré ou est incorrect. Contactez la Direction de la COOPIMS pour recevoir un nouveau lien."}
+});
+    function t(chave, vars){
+      var l = getLang();
+      var entrada = I18N[chave];
+      var txt = entrada ? (entrada[l] || entrada.pt) : chave;
+      if (vars){
+        for (var k in vars){ txt = txt.split('{'+k+'}').join(vars[k]); }
+      }
+      return txt;
+    }
+    window.COOPIMS_t = t;
+
 
     function getLang(){
       try{ return localStorage.getItem('coopims_lang') || 'pt'; }catch(e){ return 'pt'; }
