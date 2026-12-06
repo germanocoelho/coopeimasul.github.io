@@ -8186,7 +8186,7 @@ function siImportarCSV() { document.getElementById('si-csv-file').click(); }
 // --- Tradução automática ---
 async function siTraduzirTudo() {
   var cfg = siCfg();
-  if (!((cfg.svc||'').trim())) { notif('⚠ Configure a chave de acesso (chave de acesso) em Configurações da Sala de Imprensa antes de traduzir.'); return; }
+  if (!((cfg.svc||'').trim())) { notif('⚠ Configure a chave de acesso em Configurações da Sala de Imprensa antes de traduzir.'); return; }
   var tit = (document.getElementById('si-r-tit-pt')||{}).value||'';
   var sub = (document.getElementById('si-r-sub-pt')||{}).value||'';
   var txt = (document.getElementById('si-r-txt-pt')||{}).value||'';
