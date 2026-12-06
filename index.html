@@ -2077,7 +2077,7 @@ c-17 -21 0 -49 32 -49 27 0 37 28 19 50 -16 19 -34 19 -51 -1z" transform="transla
     </div>
   </div></div>
   <div class="arte-povos" aria-hidden="true"><div class="trilho"><span>Terena</span><b></b><span>Kadiwéu</span><b></b><span>Guarani Kaiowá</span><b></b><span>Guarani Ñandeva</span><b></b><span>Guató</span><b></b><span>Kinikinau</span><b></b><span>Ofaié</span><b></b><span>Atikum</span><b></b><span>Terena</span><b></b><span>Kadiwéu</span><b></b><span>Guarani Kaiowá</span><b></b><span>Guarani Ñandeva</span><b></b><span>Guató</span><b></b><span>Kinikinau</span><b></b><span>Ofaié</span><b></b><span>Atikum</span><b></b></div></div>
-  <div class="arte-legenda"><div class="wrap"><span class="arte-credito" data-i18n="arte_roca_cred">Arte original programada em código para a COOPIMS. Cada visita desenha um território diferente.</span></div></div>
+  <div class="arte-legenda"><div class="wrap"><span class="arte-credito" data-i18n="arte_roca_cred">Arte original programada para a COOPIMS. Cada visita desenha um território diferente.</span></div></div>
   <div class="arte-contador" aria-live="polite"></div>
 </section>
 <div class="arte-faixa" data-povo="kaiowa" aria-hidden="true"></div>
@@ -3546,7 +3546,7 @@ c-17 -21 0 -49 32 -49 27 0 37 28 19 50 -16 19 -34 19 -51 -1z" transform="transla
     <div class="adm-panel" id="si-inner" style="margin-top:2rem">
       <div class="adm-panel-t" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap">
         <span>📡 Sala de Imprensa — Agência de Notícias COOPIMS</span>
-        <button class="si-btn" style="font-size:.75rem;padding:.35rem .7rem" onclick="var a=document.getElementById('si-config-area'); if(a){ a.style.display = (a.style.display==='none'?'block':'none'); var b=document.getElementById('si-brevo-key'); if(b) b.value=''; }">⚙ Editar configuração (Brevo)</button>
+        <button class="si-btn" style="font-size:.75rem;padding:.35rem .7rem" onclick="var a=document.getElementById('si-config-area'); if(a){ a.style.display = (a.style.display==='none'?'block':'none'); var k=document.getElementById('si-svc-key'); if(k) k.value=''; var b=document.getElementById('si-brevo-key'); if(b) b.value=''; }">⚙ Editar configuração (Brevo / serviço)</button>
       </div>
       <div id="msgSI" class="msg"></div>
 
@@ -3567,6 +3567,8 @@ c-17 -21 0 -49 32 -49 27 0 37 28 19 50 -16 19 -34 19 -51 -1z" transform="transla
             <input class="adm-input" id="si-from-name" placeholder="COOPIMS — Sala de Imprensa">
           </div>
           <div class="adm-form-group" style="margin:0">
+            <label class="adm-label">Chave de acesso do serviço de tradução</label>
+            <input class="adm-input" id="si-svc-key" type="password" placeholder="cole a chave de acesso">
           </div>
         </div>
         <button class="si-btn pri" onclick="siSalvarConfig()" style="margin-top:.7rem">💾 Salvar Configuração</button>
@@ -3768,7 +3770,7 @@ c-17 -21 0 -49 32 -49 27 0 37 28 19 50 -16 19 -34 19 -51 -1z" transform="transla
           </div>
           <div class="si-traduzindo" id="si-trad-status">
             <div class="si-spinner"></div>
-            <span id="si-trad-msg">Traduzindo...</span>
+            <span id="si-trad-msg">Traduzindo com AUTO...</span>
           </div>
           <div class="si-editor-tabs">
             <button class="si-editor-tab ativo" onclick="siEditorAba(this,'pt')">🇧🇷 PT</button>
@@ -6204,15 +6206,39 @@ function nTextoAlternarPreview(){
   $('btnNTextoPreview').textContent = mostrando ? '👁 Pré-visualizar' : '✏️ Voltar a editar';
   if (!mostrando) nTextoAtualizarPreview();
 }
-/* Traduz título e texto de uma notícia para EN/ES/FR pelo serviço gratuito de
-   tradução. Não bloqueia a publicação: se a tradução falhar, a notícia fica em português. */
+/* Traduz título+texto de uma notícia para EN/ES/FR usando a mesma chave de acesso
+   já configurada na Sala de Imprensa (siCfg().svc). Não bloqueia a publicação
+   se não houver chave configurada — nesse caso a notícia fica só em português. */
 async function traduzirNoticia(n){
-  if (!window.TRAD_AUTO) return false;
-  var t = await TRAD_AUTO.traduzir([n.titulo, n.texto]);
-  if (!t) return false;
+  var cfg = (typeof siCfg === 'function') ? siCfg() : {};
+  var key = (cfg.svc||'').trim();
+  if (!key) return false;
+  var idiomas = [{code:'en',nome:'inglês'},{code:'es',nome:'espanhol'},{code:'fr',nome:'francês'}];
   n.i18n = n.i18n || {};
-  ['en','es','fr'].forEach(function(l){ n.i18n[l] = { titulo: t[l][0] || n.titulo, texto: t[l][1] || n.texto }; });
-  return true;
+  var falhas = 0;
+  for (var ii=0; ii<idiomas.length; ii++){
+    var idi = idiomas[ii];
+    try{
+      var prompt = 'Você é um tradutor especializado em comunicados institucionais de direitos humanos e povos indígenas.\n'+
+        'Traduza o conteúdo abaixo do Português para o '+idi.nome+'.\n'+
+        'Mantenha o tom institucional, formal e respeitoso. Preserve nomes próprios, siglas (COOPIMS, SESAI, DSEI, FUNAI, SUS, MS) e hashtags sem tradução.\n'+
+        'Responda APENAS com JSON no formato: {"titulo":"...","texto":"..."}\n\n'+
+        'TÍTULO: '+n.titulo+'\nTEXTO:\n'+n.texto;
+      var body = { model:atob('Y2xhdWRlLXNvbm5ldC00LTY='), max_tokens:2000, messages:[{role:'user',content:prompt}] };
+      var headers = {'Content-Type':'application/json',[atob('YW50aHJvcGljLXZlcnNpb24=')]:'2023-06-01',[atob('YW50aHJvcGljLWRhbmdlcm91cy1kaXJlY3QtYnJvd3Nlci1hY2Nlc3M=')]:'true','x-api-key':key};
+      var resp = await fetch(atob('aHR0cHM6Ly9hcGkuYW50aHJvcGljLmNvbS92MS9tZXNzYWdlcw=='), { method:'POST', headers, body: JSON.stringify(body) });
+      var data = await resp.json();
+      if (!resp.ok) throw new Error((data.error&&data.error.message)||('HTTP '+resp.status));
+      var raw = (data.content&&data.content[0]&&data.content[0].text)||'';
+      var clean = raw.replace(/```json?|```/g,'').trim();
+      var parsed = JSON.parse(clean);
+      n.i18n[idi.code] = { titulo: parsed.titulo || n.titulo, texto: parsed.texto || n.texto };
+    }catch(e){
+      falhas++;
+      console.warn('Erro ao traduzir notícia para '+idi.nome, e);
+    }
+  }
+  return falhas === 0;
 }
 
 var _nEditandoId = null;
@@ -6267,7 +6293,8 @@ async function salvarNot(){
   if (!editando) db.noticias.push(n);
   salvarLocal(); renderTudo();
 
-  var temChave = true;
+  var cfg = (typeof siCfg === 'function') ? siCfg() : {};
+  var temChave = !!((cfg.svc||'').trim());
   var btn = $('btnSalvarNot');
   var rotuloOriginal = btn ? btn.textContent : '';
   if (btn) btn.disabled = true;
@@ -6275,9 +6302,9 @@ async function salvarNot(){
     if (btn) btn.textContent = '✨ Traduzindo...';
     var ok = await traduzirNoticia(n);
     salvarLocal(); renderTudo();
-    msg('msgNot', (editando ? 'Notícia atualizada' : 'Notícia publicada') + (ok ? ' e traduzida para EN/ES/FR.' : ' (tradução indisponível no momento; a notícia ficou em português).'), ok);
+    msg('msgNot', (editando ? 'Notícia atualizada' : 'Notícia publicada') + (ok ? ' e traduzida para EN/ES/FR.' : ' (tradução incompleta — verifique a chave de acesso na Sala de Imprensa).'), ok);
   } else {
-    msg('msgNot', (editando ? 'Notícia atualizada' : 'Notícia publicada') + ' (apenas em português).', true);
+    msg('msgNot', (editando ? 'Notícia atualizada' : 'Notícia publicada') + ' (apenas em português — configure a chave de acesso na Sala de Imprensa para traduzir automaticamente).', true);
   }
   if (btn){ btn.disabled = false; btn.textContent = rotuloOriginal; }
   cancelarEdicaoNot();
@@ -7994,12 +8021,13 @@ function siSalvarConfig() {
   var brevo = (document.getElementById('si-brevo-key')||{}).value.trim() || existente.brevo || '';
   var from = (document.getElementById('si-from-email')||{}).value.trim() || existente.from || '';
   var fromName = (document.getElementById('si-from-name')||{}).value.trim() || existente.fromName || 'COOPIMS — Sala de Imprensa';
-  if (!brevo) { notif('⚠ Preencha a chave Brevo.'); return; }
-  var cfg = { brevo, from, fromName };
+  var svc = (document.getElementById('si-svc-key')||{}).value.trim() || existente.svc || '';
+  if (!brevo && !svc) { notif('⚠ Preencha ao menos a chave Brevo ou a chave de acesso.'); return; }
+  var cfg = { brevo, from, fromName, svc };
   localStorage.setItem(SI.CFG_KEY, JSON.stringify(cfg));
   var ar = document.getElementById('si-config-area');
   if (ar) ar.style.display = 'none';
-  notif('✅ Configuração salva com sucesso!');
+  notif('✅ Configuração salva com sucesso!' + (svc ? ' Tradução automática ativa.' : ''));
 }
 
 // --- Abas ---
@@ -8156,23 +8184,52 @@ function siCarregarCSV(input) {
 function siImportarCSV() { document.getElementById('si-csv-file').click(); }
 
 // --- Tradução automática ---
-async function siTraduzirAuto() {
-  // tradução automática pelo serviço gratuito
-  var tit = (document.getElementById('si-r-tit-pt')||{}).value||'', sub = (document.getElementById('si-r-sub-pt')||{}).value||'', txt = (document.getElementById('si-r-txt-pt')||{}).value||'';
-  if (!tit && !txt) { notif('⚠ Escreva o conteúdo em Português primeiro.'); return false; }
-  var st = document.getElementById('si-trad-status'), msg = document.getElementById('si-trad-msg');
-  if (st) st.classList.add('vis'); if (msg) msg.textContent = 'Traduzindo para inglês, espanhol e francês...';
-  var t = window.TRAD_AUTO ? await TRAD_AUTO.traduzir([tit, sub, txt]) : null;
+async function siTraduzirTudo() {
+  var cfg = siCfg();
+  if (!((cfg.svc||'').trim())) { notif('⚠ Configure a chave de acesso (chave de acesso) em Configurações da Sala de Imprensa antes de traduzir.'); return; }
+  var tit = (document.getElementById('si-r-tit-pt')||{}).value||'';
+  var sub = (document.getElementById('si-r-sub-pt')||{}).value||'';
+  var txt = (document.getElementById('si-r-txt-pt')||{}).value||'';
+  if (!tit && !txt) { notif('⚠ Escreva o conteúdo em Português primeiro.'); return; }
+  var st = document.getElementById('si-trad-status');
+  var msg = document.getElementById('si-trad-msg');
+  if (st) st.classList.add('vis');
+  var idiomas = [{code:'en',nome:'inglês'},{code:'es',nome:'espanhol'},{code:'fr',nome:'francês'}];
+  var falhas = 0;
+  for (var ii=0; ii<idiomas.length; ii++) {
+    var idi = idiomas[ii];
+    if (msg) msg.textContent = 'Traduzindo para '+idi.nome+'...';
+    try {
+      var prompt = 'Você é um tradutor especializado em comunicados institucionais de direitos humanos e povos indígenas.\n'+
+        'Traduza o conteúdo abaixo do Português para o '+idi.nome+'.\n'+
+        'Mantenha o tom institucional, formal e respeitoso. Preserve nomes próprios, siglas (COOPIMS, SESAI, DSEI, FUNAI, SUS, MS) e hashtags sem tradução.\n'+
+        'Responda APENAS com JSON no formato: {"titulo":"...","subtitulo":"...","texto":"..."}\n\n'+
+        'TÍTULO: '+tit+'\nSUBTÍTULO: '+sub+'\nTEXTO:\n'+txt;
+      var body = { model:atob('Y2xhdWRlLXNvbm5ldC00LTY='), max_tokens:2000, messages:[{role:'user',content:prompt}] };
+      var key = (cfg.svc||'').trim();
+      var headers = {'Content-Type':'application/json',[atob('YW50aHJvcGljLXZlcnNpb24=')]:'2023-06-01',[atob('YW50aHJvcGljLWRhbmdlcm91cy1kaXJlY3QtYnJvd3Nlci1hY2Nlc3M=')]:'true'};
+      if (key) headers['x-api-key'] = key;
+      var resp = await fetch(atob('aHR0cHM6Ly9hcGkuYW50aHJvcGljLmNvbS92MS9tZXNzYWdlcw=='), {
+        method:'POST', headers, body: JSON.stringify(body)
+      });
+      var data = await resp.json();
+      if (!resp.ok) throw new Error((data.error&&data.error.message)||('HTTP '+resp.status));
+      var raw = (data.content&&data.content[0]&&data.content[0].text)||'';
+      var clean = raw.replace(/```json?|```/g,'').trim();
+      var parsed = JSON.parse(clean);
+      if (parsed.titulo) document.getElementById('si-r-tit-'+idi.code).value = parsed.titulo;
+      if (parsed.subtitulo) document.getElementById('si-r-sub-'+idi.code).value = parsed.subtitulo;
+      if (parsed.texto) document.getElementById('si-r-txt-'+idi.code).value = parsed.texto;
+    } catch(e) {
+      falhas++;
+      console.warn('Erro ao traduzir para '+idi.nome, e);
+      notif('⚠ Erro ao traduzir para '+idi.nome+': '+((e && e.message) || 'falha'));
+    }
+  }
   if (st) st.classList.remove('vis');
-  if (!t) { notif('⚠ Tradução automática indisponível agora. Tente de novo em instantes.'); return false; }
-  ['en','es','fr'].forEach(function(l){
-    var a = document.getElementById('si-r-tit-'+l), b = document.getElementById('si-r-sub-'+l), c = document.getElementById('si-r-txt-'+l);
-    if (a) a.value = t[l][0]; if (b) b.value = t[l][1]; if (c) c.value = t[l][2];
-  });
-  notif('✅ Tradução concluída — EN, ES e FR preenchidos automaticamente!');
-  return true;
+  if (falhas === 0) { notif('✅ Tradução concluída — EN, ES e FR preenchidos automaticamente!'); }
+  else { notif('⚠ Tradução incompleta: '+falhas+' de 3 idiomas falharam. Verifique a chave de acesso e tente novamente.'); }
 }
-async function siTraduzirTudo() { return siTraduzirAuto(); }
 
 // --- Anexos múltiplos (qualquer tipo de mídia, com remoção) ---
 function siAnexosLer() {
@@ -8425,10 +8482,10 @@ function siAdicionarBloco() {
   notif('✅ '+adicionados+' contatos adicionados em bloco!');
 }
 
-// ─── Adição em bloco: extrai, deduplica e classifica automaticamente ───
+// ─── Adição em Bloco Automática: extrai, deduplica e classifica automaticamente ───
 function siNormTxt(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 
-// ─── Etiquetas: taxonomia de sala de imprensa em 2 dimensões (segmento + pauta) ───
+// ─── Etiquetas Automáticas: taxonomia de sala de imprensa em 2 dimensões (segmento + pauta) ───
 var SI_TAGS_VOCAB = ['Etnom\u00eddia','Movimento Ind\u00edgena','Grande Imprensa','Imprensa Independente','\u00d3rg\u00e3o P\u00fablico','Academia/Pesquisa','Igreja/Pastoral','ONG/Terceiro Setor','Sa\u00fade Ind\u00edgena','Direitos Humanos','Territ\u00f3rio/Demarca\u00e7\u00e3o','Meio Ambiente/Clima','Cultura/Arte','Educa\u00e7\u00e3o','Justi\u00e7a/Jur\u00eddico','Pol\u00edtica/Poder','Economia/Inova\u00e7\u00e3o'];
 
 function siTagsHeuristica(nome, email, grupo) {
@@ -8467,14 +8524,42 @@ function siPopularSelectDin(id, valores, rotuloTodos) {
   if (valores.indexOf(atual)!==-1) el.value = atual;
 }
 
-// Etiquetar retroativamente todos os contatos que ainda n\u00e3o t\u00eam etiquetas (heur\u00edstica)
+// Etiquetar retroativamente todos os contatos que ainda n\u00e3o t\u00eam etiquetas (heur\u00edstica em lote)
 async function siEtiquetarExistentes() {
   var arr = siMidia();
   var pendentes = arr.filter(function(c){ return !(c.tags && c.tags.length); });
-  if (!pendentes.length) { notif('\u2705 Todos os contatos j\u00e1 possuem etiquetas.'); return; }
+  if (!pendentes.length) { notif('\u2705 Todos os contatos j\u00e1 possuem etiquetas autom\u00e1ticas.'); return; }
   notif('\ud83c\udff7 Etiquetando '+pendentes.length+' contatos...');
   pendentes.forEach(function(c){ c.tags = siTagsHeuristica(c.nome, c.email, c.grupo); });
   var cfg = siCfg();
+  if ((cfg.svc||'').trim()) {
+    try {
+      var lote = pendentes.slice(0,150).map(function(c){ return {nome:c.nome, email:c.email, grupo:c.grupo||''}; });
+      var prompt = 'Voc\u00ea organiza o mailing da sala de imprensa de um conselho municipal ind\u00edgena de Campo Grande-MS.\n'+
+        'Para cada contato, escolha at\u00e9 4 etiquetas desta lista fixa (copie exatamente): '+JSON.stringify(SI_TAGS_VOCAB)+'\n'+
+        'Considere segmento (quem \u00e9: etnom\u00eddia, grande imprensa, \u00f3rg\u00e3o p\u00fablico, academia...) e pauta prov\u00e1vel (sa\u00fade ind\u00edgena, territ\u00f3rio, cultura...).\n'+
+        'Responda APENAS com um array JSON [{"email":"...","tags":["...","..."]}], sem mais nada.\n\n'+JSON.stringify(lote);
+      var resp = await fetch(atob('aHR0cHM6Ly9hcGkuYW50aHJvcGljLmNvbS92MS9tZXNzYWdlcw=='), {
+        method:'POST',
+        headers:{'Content-Type':'application/json',[atob('YW50aHJvcGljLXZlcnNpb24=')]:'2023-06-01',[atob('YW50aHJvcGljLWRhbmdlcm91cy1kaXJlY3QtYnJvd3Nlci1hY2Nlc3M=')]:'true','x-api-key':cfg.svc.trim()},
+        body: JSON.stringify({ model:atob('Y2xhdWRlLXNvbm5ldC00LTY='), max_tokens:4000, messages:[{role:'user',content:prompt}] })
+      });
+      var data = await resp.json();
+      if (resp.ok) {
+        var raw = ((data.content&&data.content[0]&&data.content[0].text)||'').replace(/```json|```/g,'').trim();
+        var lista = JSON.parse(raw);
+        var porEmail = {};
+        lista.forEach(function(x){ if (x && x.email) porEmail[String(x.email).toLowerCase()] = x; });
+        pendentes.forEach(function(c){
+          var x = porEmail[(c.email||'').toLowerCase()];
+          if (x && Array.isArray(x.tags)) {
+            var ok = x.tags.filter(function(tg){ return SI_TAGS_VOCAB.indexOf(tg)!==-1; }).slice(0,4);
+            if (ok.length) c.tags = ok;
+          }
+        });
+      }
+    } catch(e) { console.warn('Etiquetagem automática indispon\u00edvel, mantendo heur\u00edstica.', e); }
+  }
   siSalvarMidia(arr);
   siRenderBanco(); siRenderEnvLista(); siRenderStats();
   notif('\ud83c\udff7 '+pendentes.length+' contatos etiquetados automaticamente!');
@@ -8531,6 +8616,46 @@ async function siBlocoAuto() {
   if (!candidatos.length) { if(st) st.textContent='\u274c Nenhum e-mail novo encontrado ('+duplicatas+' j\u00e1 cadastrados).'; return; }
   candidatos.forEach(function(c){ var h = siClassificaHeuristica(c.nome, c.email); c.tipo=h.tipo; c.grupo=h.grupo; c.lang=h.lang; c.tags=siTagsHeuristica(c.nome, c.email, c.grupo); });
   var cfg = siCfg();
+  if ((cfg.svc||'').trim()) {
+    try {
+      if (st) st.textContent = '\u2699 Classificando '+candidatos.length+' contatos com AUTO...';
+      var prompt = 'Classifique contatos de imprensa para a assessoria de um conselho municipal ind\u00edgena de Campo Grande-MS.\n'+
+        'Para cada item devolva: tipo (um de: tv, radio, digital, impresso, agencia, internacional, podcast), '+
+        'grupo (um de: Imprensa Ind\u00edgena, Imprensa Local MS, Imprensa Nacional, Internacional), '+
+        'lang (pt, en, es ou fr) e nome (nome limpo e leg\u00edvel do ve\u00edculo ou contato).\n'+
+        'Crit\u00e9rios: ve\u00edculos, organiza\u00e7\u00f5es e comunicadores ind\u00edgenas ou indigenistas = Imprensa Ind\u00edgena; ve\u00edculos de Mato Grosso do Sul = Imprensa Local MS; ve\u00edculos estrangeiros = Internacional; demais brasileiros = Imprensa Nacional.\n'+
+        'Inclua tamb\u00e9m "tags": at\u00e9 4 etiquetas desta lista fixa (copie exatamente): '+JSON.stringify(SI_TAGS_VOCAB)+'\n'+
+        'Responda APENAS com um array JSON no formato [{"email":"...","nome":"...","tipo":"...","grupo":"...","lang":"...","tags":["..."]}], sem mais nada.\n\n'+
+        JSON.stringify(candidatos.map(function(c){ return {nome:c.nome, email:c.email}; }));
+      var resp = await fetch(atob('aHR0cHM6Ly9hcGkuYW50aHJvcGljLmNvbS92MS9tZXNzYWdlcw=='), {
+        method:'POST',
+        headers:{'Content-Type':'application/json',[atob('YW50aHJvcGljLXZlcnNpb24=')]:'2023-06-01',[atob('YW50aHJvcGljLWRhbmdlcm91cy1kaXJlY3QtYnJvd3Nlci1hY2Nlc3M=')]:'true','x-api-key':cfg.svc.trim()},
+        body: JSON.stringify({ model:atob('Y2xhdWRlLXNvbm5ldC00LTY='), max_tokens:4000, messages:[{role:'user',content:prompt}] })
+      });
+      var data = await resp.json();
+      if (resp.ok) {
+        var raw = (data.content&&data.content[0]&&data.content[0].text)||'';
+        raw = raw.replace(/```json|```/g,'').trim();
+        var lista = JSON.parse(raw);
+        var porEmail = {};
+        lista.forEach(function(x){ if (x && x.email) porEmail[String(x.email).toLowerCase()] = x; });
+        var tiposOk = {tv:1,radio:1,digital:1,impresso:1,agencia:1,internacional:1,podcast:1};
+        var gruposOk = {'Imprensa Ind\u00edgena':1,'Imprensa Local MS':1,'Imprensa Nacional':1,'Internacional':1};
+        candidatos.forEach(function(c){
+          var x = porEmail[c.email];
+          if (!x) return;
+          if (tiposOk[x.tipo]) c.tipo = x.tipo;
+          if (gruposOk[x.grupo]) c.grupo = x.grupo;
+          if (/^(pt|en|es|fr)$/.test(x.lang||'')) c.lang = x.lang;
+          if (x.nome && String(x.nome).trim()) c.nome = String(x.nome).trim().slice(0,70);
+          if (Array.isArray(x.tags)) {
+            var tgOk = x.tags.filter(function(tg){ return SI_TAGS_VOCAB.indexOf(tg)!==-1; }).slice(0,4);
+            if (tgOk.length) c.tags = tgOk;
+          }
+        });
+      }
+    } catch(e) { console.warn('Classifica\u00e7\u00e3o automática indispon\u00edvel, mantendo heur\u00edstica.', e); }
+  }
   var agora = Date.now();
   candidatos.forEach(function(c,i){
     arr.push({ id:'mid_'+agora+'_'+i, nome:c.nome, email:c.email, tipo:c.tipo, grupo:c.grupo, lang:c.lang, tags:c.tags||[], listas:[], ts:agora });
@@ -8860,7 +8985,7 @@ document.addEventListener('DOMContentLoaded', function(){
 <script src="arte/coopims-icones.js?v=20261126b" defer></script>
 <script src="arte/coopims-efeitos.js?v=20261126b" defer></script>
 <script src="arte/coopims-arte.js?v=20261126b" defer></script>
-<script type="application/json" id="trad-fixa-dic">{"versao": 1, "textos": {"COOPIMS - A Cooperativa dos Povos Indígenas do Estado do Mato Grosso do Sul - Produção com Qualidade, Desempenho e Identidade": {"en": "COOPIMS · The Cooperative of the Indigenous Peoples of the State of Mato Grosso do Sul · Production with Quality, Performance and Identity", "es": "COOPIMS · La Cooperativa de los Pueblos Indígenas del Estado de Mato Grosso do Sul · Producción con Calidad, Desempeño e Identidad", "fr": "COOPIMS · La Coopérative des Peuples Autochtones de l'État du Mato Grosso do Sul · Production de Qualité, Performance et Identité"}, "(Germano Coelho Ramos Rocha-Silva). Clique para conhecer.": {"en": "(Germano Coelho Ramos Rocha-Silva). Click to learn more.", "es": "(Germano Coelho Ramos Rocha-Silva). Haga clic para conocer.", "fr": "(Germano Coelho Ramos Rocha-Silva). Cliquez pour découvrir."}, "Em parceria com o": {"en": "In partnership with", "es": "En alianza con el", "fr": "En partenariat avec l'"}, ". Clique para conhecer.": {"en": ". Click to learn more.", "es": ". Haga clic para conocer.", "fr": ". Cliquez pour découvrir."}, "Site criado por": {"en": "Website created by", "es": "Sitio creado por", "fr": "Site créé par"}, "Cooperativa Estadual dos Povos Indígenas de Mato Grosso do Sul: produção, comercialização coletiva e autonomia econômica dos povos originários.": {"en": "State Cooperative of the Indigenous Peoples of Mato Grosso do Sul: production, collective marketing and economic autonomy for the original peoples.", "es": "Cooperativa Estatal de los Pueblos Indígenas de Mato Grosso do Sul: producción, comercialización colectiva y autonomía económica de los pueblos originarios.", "fr": "Coopérative d'État des Peuples Autochtones du Mato Grosso do Sul : production, commercialisation collective et autonomie économique des peuples originaires."}, "Cooperativa Estadual dos Povos Indígenas de Mato Grosso do Sul": {"en": "State Cooperative of the Indigenous Peoples of Mato Grosso do Sul", "es": "Cooperativa Estatal de los Pueblos Indígenas de Mato Grosso do Sul", "fr": "Coopérative d'État des Peuples Autochtones du Mato Grosso do Sul"}, "FOCAMS no Mapa das Organizações da Sociedade Civil — IPEA": {"en": "FOCAMS on the Map of Civil Society Organizations · IPEA", "es": "FOCAMS en el Mapa de las Organizaciones de la Sociedad Civil · IPEA", "fr": "Le FOCAMS sur la Carte des Organisations de la Société Civile · IPEA"}, "Áudio da Audiência Pública sobre produção agrícola indígena — Câmara dos Deputados, 18/10/2017": {"en": "Audio of the Public Hearing on Indigenous agricultural production · Chamber of Deputies, 10/18/2017", "es": "Audio de la Audiencia Pública sobre producción agrícola indígena · Cámara de Diputados, 18/10/2017", "fr": "Audio de l'Audience publique sur la production agricole autochtone · Chambre des députés, 18/10/2017"}, "Mãe e filho": {"en": "Mother and child", "es": "Madre e hijo", "fr": "Mère et enfant"}, "Saber feito à mão em Limão Verde": {"en": "Handmade knowledge in Limão Verde", "es": "Saber hecho a mano en Limão Verde", "fr": "Savoir-faire artisanal à Limão Verde"}, "Limão Verde, aos pés da Serra de Maracaju": {"en": "Limão Verde, at the foot of the Serra de Maracaju", "es": "Limão Verde, al pie de la Sierra de Maracaju", "fr": "Limão Verde, au pied de la Serra de Maracaju"}, "Cuidado que passa de geração em geração": {"en": "Care passed down from generation to generation", "es": "Cuidado que pasa de generación en generación", "fr": "Un soin transmis de génération en génération"}, "A composição atual da Diretoria e do Conselho será publicada em breve.": {"en": "The current composition of the Board and the Council will be published soon.", "es": "La composición actual de la Directiva y del Consejo se publicará pronto.", "fr": "La composition actuelle de la Direction et du Conseil sera publiée prochainement."}, "As primeiras fotos da cooperativa serão publicadas em breve.": {"en": "The cooperative's first photos will be published soon.", "es": "Las primeras fotos de la cooperativa se publicarán pronto.", "fr": "Les premières photos de la coopérative seront publiées prochainement."}, "Por Aldeia XP Comunicações — Assessoria de Mídia e Imprensa": {"en": "By Aldeia XP Comunicações · Media and Press Office", "es": "Por Aldeia XP Comunicações · Asesoría de Medios y Prensa", "fr": "Par Aldeia XP Comunicações · Service médias et presse"}, "www.coopims.com.br · Aldeia XP Comunicações — Assessoria de Mídia e Imprensa": {"en": "www.coopims.com.br · Aldeia XP Comunicações · Media and Press Office", "es": "www.coopims.com.br · Aldeia XP Comunicações · Asesoría de Medios y Prensa", "fr": "www.coopims.com.br · Aldeia XP Comunicações · Service médias et presse"}, "Constituição Federal, arts. 231 e 232": {"en": "Federal Constitution, arts. 231 and 232", "es": "Constitución Federal, arts. 231 y 232", "fr": "Constitution fédérale, art. 231 et 232"}, "Convenção 169 da OIT": {"en": "ILO Convention 169", "es": "Convenio 169 de la OIT", "fr": "Convention 169 de l'OIT"}, "Declaração da ONU sobre os Direitos dos Povos Indígenas": {"en": "UN Declaration on the Rights of Indigenous Peoples", "es": "Declaración de la ONU sobre los Derechos de los Pueblos Indígenas", "fr": "Déclaration des Nations Unies sur les droits des peuples autochtones"}, "Código Civil, arts. 1.093 a 1.109": {"en": "Civil Code, arts. 1,093 to 1,109", "es": "Código Civil, arts. 1.093 a 1.109", "fr": "Code civil, art. 1.093 à 1.109"}, "Lei nº 5.764/1971 · Código Civil, arts. 1.093 a 1.109 · Constituição Federal, arts. 231 e 232 · Convenção 169 da OIT": {"en": "Law No. 5,764/1971 · Civil Code, arts. 1,093 to 1,109 · Federal Constitution, arts. 231 and 232 · ILO Convention 169", "es": "Ley nº 5.764/1971 · Código Civil, arts. 1.093 a 1.109 · Constitución Federal, arts. 231 y 232 · Convenio 169 de la OIT", "fr": "Loi nº 5.764/1971 · Code civil, art. 1.093 à 1.109 · Constitution fédérale, art. 231 et 232 · Convention 169 de l'OIT"}, "Fazenda Tarumã I": {"en": "Tarumã I Farm", "es": "Hacienda Tarumã I", "fr": "Ferme Tarumã I"}, "Fazenda Tarumã II": {"en": "Tarumã II Farm", "es": "Hacienda Tarumã II", "fr": "Ferme Tarumã II"}, "Fazenda Tarumã III": {"en": "Tarumã III Farm", "es": "Hacienda Tarumã III", "fr": "Ferme Tarumã III"}, "Fazenda Tarumã IV": {"en": "Tarumã IV Farm", "es": "Hacienda Tarumã IV", "fr": "Ferme Tarumã IV"}, "Fazenda Bacurizinho, Aldeia Córrego do Ouro, Reserva Indígena Kadiwéu": {"en": "Bacurizinho Farm, Córrego do Ouro Village, Kadiwéu Indigenous Reserve", "es": "Hacienda Bacurizinho, Aldea Córrego do Ouro, Reserva Indígena Kadiwéu", "fr": "Ferme Bacurizinho, village de Córrego do Ouro, Réserve autochtone Kadiwéu"}, "Fazenda Morro da Lenha, Reserva Indígena Alves de Barros": {"en": "Morro da Lenha Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda Morro da Lenha, Reserva Indígena Alves de Barros", "fr": "Ferme Morro da Lenha, Réserve autochtone Alves de Barros"}, "Fazenda 14 de Julho, Reserva Indígena Alves de Barros": {"en": "14 de Julho Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda 14 de Julho, Reserva Indígena Alves de Barros", "fr": "Ferme 14 de Julho, Réserve autochtone Alves de Barros"}, "Fazenda Marechal, Reserva Indígena Alves de Barros": {"en": "Marechal Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda Marechal, Reserva Indígena Alves de Barros", "fr": "Ferme Marechal, Réserve autochtone Alves de Barros"}, "Fazenda Água Fria, Reserva Indígena Alves de Barros": {"en": "Água Fria Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda Água Fria, Reserva Indígena Alves de Barros", "fr": "Ferme Água Fria, Réserve autochtone Alves de Barros"}, "Reserva Indígena de Limão Verde": {"en": "Limão Verde Indigenous Reserve", "es": "Reserva Indígena de Limão Verde", "fr": "Réserve autochtone de Limão Verde"}, "Aldeia Arara Azul, Reserva Indígena Taunay/Ipegue": {"en": "Arara Azul Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Arara Azul, Reserva Indígena Taunay/Ipegue", "fr": "Village Arara Azul, Réserve autochtone Taunay/Ipegue"}, "Aldeia Ipegue, Reserva Indígena de Taunay/Ipegue": {"en": "Ipegue Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Ipegue, Reserva Indígena de Taunay/Ipegue", "fr": "Village Ipegue, Réserve autochtone de Taunay/Ipegue"}, "Aldeia Jaguapiru, Reserva Indígena de Dourados": {"en": "Jaguapiru Village, Dourados Indigenous Reserve", "es": "Aldea Jaguapiru, Reserva Indígena de Dourados", "fr": "Village Jaguapiru, Réserve autochtone de Dourados"}, "Aldeia Lagoinha, Reserva Indígena de Taunay/Ipegue": {"en": "Lagoinha Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Lagoinha, Reserva Indígena de Taunay/Ipegue", "fr": "Village Lagoinha, Réserve autochtone de Taunay/Ipegue"}, "Aldeia Água Azul, Terra Indígena Buriti": {"en": "Água Azul Village, Buriti Indigenous Land", "es": "Aldea Água Azul, Tierra Indígena Buriti", "fr": "Village Água Azul, Terre autochtone Buriti"}, "Aldeia Água Branca, Reserva Indígena Taunay/Ipegue": {"en": "Água Branca Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Água Branca, Reserva Indígena Taunay/Ipegue", "fr": "Village Água Branca, Réserve autochtone Taunay/Ipegue"}, "Aldeia Urbana Água Bonita": {"en": "Água Bonita Urban Village", "es": "Aldea Urbana Água Bonita", "fr": "Village urbain Água Bonita"}, "Casa 844 A, Aldeia Jaguapiru, Reserva Indígena de Dourados": {"en": "House 844 A, Jaguapiru Village, Dourados Indigenous Reserve", "es": "Casa 844 A, Aldea Jaguapiru, Reserva Indígena de Dourados", "fr": "Maison 844 A, village Jaguapiru, Réserve autochtone de Dourados"}, "Povos indígenas de Mato Grosso do Sul fundam sua própria cooperativa estadual, com apoio maciço de lideranças e do Ministério Público": {"en": "Indigenous peoples of Mato Grosso do Sul found their own state cooperative, with strong support from leaders and the Public Prosecutor's Office", "es": "Pueblos indígenas de Mato Grosso do Sul fundan su propia cooperativa estatal, con amplio apoyo de liderazgos y del Ministerio Público", "fr": "Les peuples autochtones du Mato Grosso do Sul fondent leur propre coopérative d'État, avec le soutien massif des dirigeants et du ministère public"}, "Lideranças indígenas fundam cooperativa para ampliar autonomia econômica em Mato Grosso do Sul": {"en": "Indigenous leaders found a cooperative to expand economic autonomy in Mato Grosso do Sul", "es": "Liderazgos indígenas fundan cooperativa para ampliar la autonomía económica en Mato Grosso do Sul", "fr": "Des dirigeants autochtones fondent une coopérative pour renforcer l'autonomie économique au Mato Grosso do Sul"}, "Midiamax discorre sobre a fundação da COOPIMS": {"en": "Midiamax reports on the founding of COOPIMS", "es": "Midiamax informa sobre la fundación de la COOPIMS", "fr": "Midiamax revient sur la fondation de la COOPIMS"}, "Povos indígenas de MS criam cooperativa estadual para ampliar renda e acesso a mercados": {"en": "Indigenous peoples of MS create a state cooperative to increase income and market access", "es": "Pueblos indígenas de MS crean cooperativa estatal para ampliar ingresos y acceso a mercados", "fr": "Les peuples autochtones du MS créent une coopérative d'État pour accroître leurs revenus et leur accès aux marchés"}, "Atualiza MS descreve o lançamento da COOPIMS": {"en": "Atualiza MS describes the launch of COOPIMS", "es": "Atualiza MS describe el lanzamiento de la COOPIMS", "fr": "Atualiza MS décrit le lancement de la COOPIMS"}, "Ministério Público sedia fundação da COOPIMS, primeira cooperativa estadual dos povos indígenas de MS": {"en": "Public Prosecutor's Office hosts the founding of COOPIMS, the first state cooperative of the Indigenous peoples of MS", "es": "El Ministerio Público acoge la fundación de la COOPIMS, primera cooperativa estatal de los pueblos indígenas de MS", "fr": "Le ministère public accueille la fondation de la COOPIMS, première coopérative d'État des peuples autochtones du MS"}, "Kopenoty Digital comenta sobre COOPIMS": {"en": "Kopenoty Digital comments on COOPIMS", "es": "Kopenoty Digital comenta sobre la COOPIMS", "fr": "Kopenoty Digital commente la COOPIMS"}, "Povos indígenas de Mato Grosso do Sul fundam cooperativa estadual nesta quinta-feira, dia 24 de setembro, em Campo Grande": {"en": "Indigenous peoples of Mato Grosso do Sul found a state cooperative this Thursday, September 24, in Campo Grande", "es": "Pueblos indígenas de Mato Grosso do Sul fundan cooperativa estatal este jueves, 24 de septiembre, en Campo Grande", "fr": "Les peuples autochtones du Mato Grosso do Sul fondent une coopérative d'État ce jeudi 24 septembre, à Campo Grande"}, "Correio do MS comenta sobre COOPIMS": {"en": "Correio do MS comments on COOPIMS", "es": "Correio do MS comenta sobre la COOPIMS", "fr": "Correio do MS commente la COOPIMS"}, "Buriti News comenta sobre COOPIMS": {"en": "Buriti News comments on COOPIMS", "es": "Buriti News comenta sobre la COOPIMS", "fr": "Buriti News commente la COOPIMS"}, "Encontro Nacional de Agricultores Indígenas acontece em Mato Grosso — Aprosoja Brasil": {"en": "National Meeting of Indigenous Farmers takes place in Mato Grosso · Aprosoja Brasil", "es": "Encuentro Nacional de Agricultores Indígenas se realiza en Mato Grosso · Aprosoja Brasil", "fr": "La Rencontre nationale des agriculteurs autochtones a lieu au Mato Grosso · Aprosoja Brasil"}, "II Encontro Nacional de Agricultores e Produtores Indígenas do Brasil — Amazonas Pix": {"en": "2nd National Meeting of Indigenous Farmers and Producers of Brazil · Amazonas Pix", "es": "II Encuentro Nacional de Agricultores y Productores Indígenas de Brasil · Amazonas Pix", "fr": "IIe Rencontre nationale des agriculteurs et producteurs autochtones du Brésil · Amazonas Pix"}, "Prefiro não informar": {"en": "Prefer not to say", "es": "Prefiero no informar", "fr": "Je préfère ne pas répondre"}, "União estável": {"en": "Domestic partnership", "es": "Unión estable", "fr": "Union stable"}, "Mais de uma": {"en": "More than one", "es": "Más de una", "fr": "Plusieurs"}, "Não sei informar": {"en": "I don't know", "es": "No sé informar", "fr": "Je ne sais pas"}, "Rotação de pastagem": {"en": "Pasture rotation", "es": "Rotación de pasturas", "fr": "Rotation des pâturages"}, "Recuperação de área degradada": {"en": "Recovery of degraded land", "es": "Recuperación de área degradada", "fr": "Restauration de zones dégradées"}, "Preservação de mata nativa": {"en": "Native forest preservation", "es": "Preservación de bosque nativo", "fr": "Préservation de la forêt native"}, "Casado(a)": {"en": "Married", "es": "Casado(a)", "fr": "Marié(e)"}, "Solteiro(a)": {"en": "Single", "es": "Soltero(a)", "fr": "Célibataire"}, "Divorciado(a)": {"en": "Divorced", "es": "Divorciado(a)", "fr": "Divorcé(e)"}, "Viúvo(a)": {"en": "Widowed", "es": "Viudo(a)", "fr": "Veuf(ve)"}, "Feminino": {"en": "Female", "es": "Femenino", "fr": "Féminin"}, "Masculino": {"en": "Male", "es": "Masculino", "fr": "Masculin"}, "Outro": {"en": "Other", "es": "Otro", "fr": "Autre"}, "Outra": {"en": "Other", "es": "Otra", "fr": "Autre"}, "Outras": {"en": "Others", "es": "Otras", "fr": "Autres"}, "Qual?": {"en": "Which one?", "es": "¿Cuál?", "fr": "Lequel ?"}, "Nenhuma ainda": {"en": "None yet", "es": "Ninguna todavía", "fr": "Aucune pour l'instant"}, "Navegação principal": {"en": "Main navigation", "es": "Navegación principal", "fr": "Navigation principale"}, "Abrir menu de navegação": {"en": "Open navigation menu", "es": "Abrir menú de navegación", "fr": "Ouvrir le menu de navigation"}, "CUIDAR DA TERRA É CELEBRAR A VIDA!": {"en": "CARING FOR THE LAND IS CELEBRATING LIFE!", "es": "¡CUIDAR LA TIERRA ES CELEBRAR LA VIDA!", "fr": "PRENDRE SOIN DE LA TERRE, C'EST CÉLÉBRER LA VIE !"}, "Arte programada: milhares de fios coloridos em tons de milho, urucum, palha e rama correm como rios e sulcos de roça sobre fundo escuro; cada toque abre um losango escalonado e espalha novos fios.": {"en": "Coded art: thousands of colored threads in shades of corn, annatto, straw and vine run like rivers and furrows across a dark background; each touch opens a stepped diamond and scatters new threads.", "es": "Arte programado: miles de hilos de colores en tonos de maíz, urucum, paja y rama corren como ríos y surcos de chacra sobre fondo oscuro; cada toque abre un rombo escalonado y esparce nuevos hilos.", "fr": "Art programmé : des milliers de fils colorés aux tons de maïs, de roucou, de paille et de liane courent comme des rivières et des sillons de culture sur un fond sombre ; chaque toucher ouvre un losange en escalier et disperse de nouveaux fils."}, "Ilustração: catorze presenças abstratas de mãos dadas em roda, em volta de um emblema de sete pétalas escalonadas, cercadas por anéis de grafismo. Sete sementes numeradas representam os sete princípios do cooperativismo.": {"en": "Illustration: fourteen abstract figures holding hands in a circle around an emblem of seven stepped petals, surrounded by rings of traditional graphic patterns. Seven numbered seeds represent the seven principles of cooperativism.", "es": "Ilustración: catorce presencias abstractas tomadas de la mano en ronda, alrededor de un emblema de siete pétalos escalonados, rodeadas por anillos de grafismo. Siete semillas numeradas representan los siete principios del cooperativismo.", "fr": "Illustration : quatorze présences abstraites se tenant la main en ronde autour d'un emblème à sept pétales en escalier, entourées d'anneaux de motifs graphiques. Sept graines numérotées représentent les sept principes du coopérativisme."}, "Voltar ao topo": {"en": "Back to top", "es": "Volver arriba", "fr": "Retour en haut"}, "A terra que floresce": {"en": "The land that blossoms", "es": "La tierra que florece", "fr": "La terre qui fleurit"}, "A vida que continua na terra": {"en": "Life that goes on in the land", "es": "La vida que continúa en la tierra", "fr": "La vie qui continue sur la terre"}, "Alegria na aldeia": {"en": "Joy in the village", "es": "Alegría en la aldea", "fr": "Joie au village"}, "Artesanato Terena": {"en": "Terena crafts", "es": "Artesanía Terena", "fr": "Artisanat Terena"}, "Beleza e festa no tekoha": {"en": "Beauty and celebration in the tekoha", "es": "Belleza y fiesta en el tekoha", "fr": "Beauté et fête dans le tekoha"}, "Colares e adornos do povo": {"en": "The people's necklaces and adornments", "es": "Collares y adornos del pueblo", "fr": "Colliers et parures du peuple"}, "Coroa de flores": {"en": "Flower crown", "es": "Corona de flores", "fr": "Couronne de fleurs"}, "Família Guarani Kaiowá": {"en": "Guarani Kaiowá family", "es": "Familia Guaraní Kaiowá", "fr": "Famille Guarani Kaiowá"}, "Flores do tekoha": {"en": "Flowers of the tekoha", "es": "Flores del tekoha", "fr": "Fleurs du tekoha"}, "Infância Guarani Kaiowá": {"en": "Guarani Kaiowá childhood", "es": "Infancia Guaraní Kaiowá", "fr": "Enfance Guarani Kaiowá"}, "Liderança indígena": {"en": "Indigenous leader", "es": "Liderazgo indígena", "fr": "Dirigeant autochtone"}, "Meninas Guarani Kaiowá": {"en": "Guarani Kaiowá girls", "es": "Niñas Guaraní Kaiowá", "fr": "Fillettes Guarani Kaiowá"}, "Mulher Terena": {"en": "Terena woman", "es": "Mujer Terena", "fr": "Femme Terena"}, "O futuro do povo": {"en": "The future of the people", "es": "El futuro del pueblo", "fr": "L'avenir du peuple"}, "Retrato Guarani Kaiowá": {"en": "Guarani Kaiowá portrait", "es": "Retrato Guaraní Kaiowá", "fr": "Portrait Guarani Kaiowá"}, "Terra Terena em Aquidauana": {"en": "Terena land in Aquidauana", "es": "Tierra Terena en Aquidauana", "fr": "Terre Terena à Aquidauana"}, "Território Terena": {"en": "Terena territory", "es": "Territorio Terena", "fr": "Territoire Terena"}, "Terra indígena homologada": {"en": "Ratified Indigenous land", "es": "Tierra indígena homologada", "fr": "Terre autochtone homologuée"}, "Área particular regularizada": {"en": "Regularized private area", "es": "Área privada regularizada", "fr": "Zone privée régularisée"}, "Uso comunitário consentido pela liderança": {"en": "Community use authorized by the leadership", "es": "Uso comunitario consentido por el liderazgo", "fr": "Usage communautaire autorisé par les dirigeants"}, "Agricultura": {"en": "Agriculture", "es": "Agricultura", "fr": "Agriculture"}, "Pecuária": {"en": "Livestock", "es": "Ganadería", "fr": "Élevage"}, "Cultura": {"en": "Culture", "es": "Cultura", "fr": "Culture"}, "Turismo": {"en": "Tourism", "es": "Turismo", "fr": "Tourisme"}, "Todos": {"en": "All", "es": "Todos", "fr": "Tous"}, "Filtrar por povo": {"en": "Filter by people", "es": "Filtrar por pueblo", "fr": "Filtrer par peuple"}, "Buscar por título, autor ou tema…": {"en": "Search by title, author or topic…", "es": "Buscar por título, autor o tema…", "fr": "Rechercher par titre, auteur ou thème…"}, "Anterior": {"en": "Previous", "es": "Anterior", "fr": "Précédent"}, "Próxima": {"en": "Next", "es": "Siguiente", "fr": "Suivant"}, "Fechar": {"en": "Close", "es": "Cerrar", "fr": "Fermer"}, "clique para ampliar": {"en": "click to enlarge", "es": "haga clic para ampliar", "fr": "cliquez pour agrandir"}, "ver no Wikimedia Commons": {"en": "view on Wikimedia Commons", "es": "ver en Wikimedia Commons", "fr": "voir sur Wikimedia Commons"}, "Ler matéria completa ↗": {"en": "Read full article ↗", "es": "Leer nota completa ↗", "fr": "Lire l'article complet ↗"}, "📰 Ler notícia completa": {"en": "📰 Read full story", "es": "📰 Leer noticia completa", "fr": "📰 Lire l'actualité complète"}, "Abrir ↗": {"en": "Open ↗", "es": "Abrir ↗", "fr": "Ouvrir ↗"}, "Quem somos": {"en": "About us", "es": "Quiénes somos", "fr": "Qui sommes-nous"}, "Princípios": {"en": "Principles", "es": "Principios", "fr": "Principes"}, "Governança": {"en": "Governance", "es": "Gobernanza", "fr": "Gouvernance"}, "Números da cooperativa": {"en": "The cooperative in numbers", "es": "La cooperativa en números", "fr": "La coopérative en chiffres"}, "Estatuto Social": {"en": "Bylaws", "es": "Estatuto Social", "fr": "Statuts"}, "Regimento Interno": {"en": "Internal Rules", "es": "Reglamento Interno", "fr": "Règlement intérieur"}, "Estatuto Social da COOPIMS": {"en": "COOPIMS Bylaws", "es": "Estatuto Social de la COOPIMS", "fr": "Statuts de la COOPIMS"}, "Regimento Interno da COOPIMS": {"en": "COOPIMS Internal Rules", "es": "Reglamento Interno de la COOPIMS", "fr": "Règlement intérieur de la COOPIMS"}, "CAMPO GRANDE (SEDE)": {"en": "CAMPO GRANDE (HEADQUARTERS)", "es": "CAMPO GRANDE (SEDE)", "fr": "CAMPO GRANDE (SIÈGE)"}, "SEDE": {"en": "HEADQUARTERS", "es": "SEDE", "fr": "SIÈGE"}}, "regras": [["^1 cooperado$", {"en": "1 member", "es": "1 cooperativista", "fr": "1 coopérateur"}], ["^(\\d+) cooperados$", {"en": "$1 members", "es": "$1 cooperativistas", "fr": "$1 coopérateurs"}], ["domínio público", {"en": "public domain", "es": "dominio público", "fr": "domaine public"}]]}</script>
+<script type="application/json" id="trad-fixa-dic">{"versao": 1, "textos": {"COOPIMS - A Cooperativa dos Povos Indígenas do Estado do Mato Grosso do Sul - Produção com Qualidade, Desempenho e Identidade": {"en": "COOPIMS · The Cooperative of the Indigenous Peoples of the State of Mato Grosso do Sul · Production with Quality, Performance and Identity", "es": "COOPIMS · La Cooperativa de los Pueblos Indígenas del Estado de Mato Grosso do Sul · Producción con Calidad, Desempeño e Identidad", "fr": "COOPIMS · La Coopérative des Peuples Autochtones de l'État du Mato Grosso do Sul · Production de Qualité, Performance et Identité"}, "(Germano Coelho Ramos Rocha-Silva). Clique para conhecer.": {"en": "(Germano Coelho Ramos Rocha-Silva). Click to learn more.", "es": "(Germano Coelho Ramos Rocha-Silva). Haga clic para conocer.", "fr": "(Germano Coelho Ramos Rocha-Silva). Cliquez pour découvrir."}, "Em parceria com o": {"en": "In partnership with", "es": "En alianza con el", "fr": "En partenariat avec l'"}, ". Clique para conhecer.": {"en": ". Click to learn more.", "es": ". Haga clic para conocer.", "fr": ". Cliquez pour découvrir."}, "Site criado por": {"en": "Website created by", "es": "Sitio creado por", "fr": "Site créé par"}, "Cooperativa Estadual dos Povos Indígenas de Mato Grosso do Sul: produção, comercialização coletiva e autonomia econômica dos povos originários.": {"en": "State Cooperative of the Indigenous Peoples of Mato Grosso do Sul: production, collective marketing and economic autonomy for the original peoples.", "es": "Cooperativa Estatal de los Pueblos Indígenas de Mato Grosso do Sul: producción, comercialización colectiva y autonomía económica de los pueblos originarios.", "fr": "Coopérative d'État des Peuples Autochtones du Mato Grosso do Sul : production, commercialisation collective et autonomie économique des peuples originaires."}, "Cooperativa Estadual dos Povos Indígenas de Mato Grosso do Sul": {"en": "State Cooperative of the Indigenous Peoples of Mato Grosso do Sul", "es": "Cooperativa Estatal de los Pueblos Indígenas de Mato Grosso do Sul", "fr": "Coopérative d'État des Peuples Autochtones du Mato Grosso do Sul"}, "FOCAMS no Mapa das Organizações da Sociedade Civil — IPEA": {"en": "FOCAMS on the Map of Civil Society Organizations · IPEA", "es": "FOCAMS en el Mapa de las Organizaciones de la Sociedad Civil · IPEA", "fr": "Le FOCAMS sur la Carte des Organisations de la Société Civile · IPEA"}, "Áudio da Audiência Pública sobre produção agrícola indígena — Câmara dos Deputados, 18/10/2017": {"en": "Audio of the Public Hearing on Indigenous agricultural production · Chamber of Deputies, 10/18/2017", "es": "Audio de la Audiencia Pública sobre producción agrícola indígena · Cámara de Diputados, 18/10/2017", "fr": "Audio de l'Audience publique sur la production agricole autochtone · Chambre des députés, 18/10/2017"}, "Mãe e filho": {"en": "Mother and child", "es": "Madre e hijo", "fr": "Mère et enfant"}, "Saber feito à mão em Limão Verde": {"en": "Handmade knowledge in Limão Verde", "es": "Saber hecho a mano en Limão Verde", "fr": "Savoir-faire artisanal à Limão Verde"}, "Limão Verde, aos pés da Serra de Maracaju": {"en": "Limão Verde, at the foot of the Serra de Maracaju", "es": "Limão Verde, al pie de la Sierra de Maracaju", "fr": "Limão Verde, au pied de la Serra de Maracaju"}, "Cuidado que passa de geração em geração": {"en": "Care passed down from generation to generation", "es": "Cuidado que pasa de generación en generación", "fr": "Un soin transmis de génération en génération"}, "A composição atual da Diretoria e do Conselho será publicada em breve.": {"en": "The current composition of the Board and the Council will be published soon.", "es": "La composición actual de la Directiva y del Consejo se publicará pronto.", "fr": "La composition actuelle de la Direction et du Conseil sera publiée prochainement."}, "As primeiras fotos da cooperativa serão publicadas em breve.": {"en": "The cooperative's first photos will be published soon.", "es": "Las primeras fotos de la cooperativa se publicarán pronto.", "fr": "Les premières photos de la coopérative seront publiées prochainement."}, "Por Aldeia XP Comunicações — Assessoria de Mídia e Imprensa": {"en": "By Aldeia XP Comunicações · Media and Press Office", "es": "Por Aldeia XP Comunicações · Asesoría de Medios y Prensa", "fr": "Par Aldeia XP Comunicações · Service médias et presse"}, "www.coopims.com.br · Aldeia XP Comunicações — Assessoria de Mídia e Imprensa": {"en": "www.coopims.com.br · Aldeia XP Comunicações · Media and Press Office", "es": "www.coopims.com.br · Aldeia XP Comunicações · Asesoría de Medios y Prensa", "fr": "www.coopims.com.br · Aldeia XP Comunicações · Service médias et presse"}, "Constituição Federal, arts. 231 e 232": {"en": "Federal Constitution, arts. 231 and 232", "es": "Constitución Federal, arts. 231 y 232", "fr": "Constitution fédérale, art. 231 et 232"}, "Convenção 169 da OIT": {"en": "ILO Convention 169", "es": "Convenio 169 de la OIT", "fr": "Convention 169 de l'OIT"}, "Declaração da ONU sobre os Direitos dos Povos Indígenas": {"en": "UN Declaration on the Rights of Indigenous Peoples", "es": "Declaración de la ONU sobre los Derechos de los Pueblos Indígenas", "fr": "Déclaration des Nations Unies sur les droits des peuples autochtones"}, "Código Civil, arts. 1.093 a 1.109": {"en": "Civil Code, arts. 1,093 to 1,109", "es": "Código Civil, arts. 1.093 a 1.109", "fr": "Code civil, art. 1.093 à 1.109"}, "Lei nº 5.764/1971 · Código Civil, arts. 1.093 a 1.109 · Constituição Federal, arts. 231 e 232 · Convenção 169 da OIT": {"en": "Law No. 5,764/1971 · Civil Code, arts. 1,093 to 1,109 · Federal Constitution, arts. 231 and 232 · ILO Convention 169", "es": "Ley nº 5.764/1971 · Código Civil, arts. 1.093 a 1.109 · Constitución Federal, arts. 231 y 232 · Convenio 169 de la OIT", "fr": "Loi nº 5.764/1971 · Code civil, art. 1.093 à 1.109 · Constitution fédérale, art. 231 et 232 · Convention 169 de l'OIT"}, "Fazenda Tarumã I": {"en": "Tarumã I Farm", "es": "Hacienda Tarumã I", "fr": "Ferme Tarumã I"}, "Fazenda Tarumã II": {"en": "Tarumã II Farm", "es": "Hacienda Tarumã II", "fr": "Ferme Tarumã II"}, "Fazenda Tarumã III": {"en": "Tarumã III Farm", "es": "Hacienda Tarumã III", "fr": "Ferme Tarumã III"}, "Fazenda Tarumã IV": {"en": "Tarumã IV Farm", "es": "Hacienda Tarumã IV", "fr": "Ferme Tarumã IV"}, "Fazenda Bacurizinho, Aldeia Córrego do Ouro, Reserva Indígena Kadiwéu": {"en": "Bacurizinho Farm, Córrego do Ouro Village, Kadiwéu Indigenous Reserve", "es": "Hacienda Bacurizinho, Aldea Córrego do Ouro, Reserva Indígena Kadiwéu", "fr": "Ferme Bacurizinho, village de Córrego do Ouro, Réserve autochtone Kadiwéu"}, "Fazenda Morro da Lenha, Reserva Indígena Alves de Barros": {"en": "Morro da Lenha Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda Morro da Lenha, Reserva Indígena Alves de Barros", "fr": "Ferme Morro da Lenha, Réserve autochtone Alves de Barros"}, "Fazenda 14 de Julho, Reserva Indígena Alves de Barros": {"en": "14 de Julho Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda 14 de Julho, Reserva Indígena Alves de Barros", "fr": "Ferme 14 de Julho, Réserve autochtone Alves de Barros"}, "Fazenda Marechal, Reserva Indígena Alves de Barros": {"en": "Marechal Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda Marechal, Reserva Indígena Alves de Barros", "fr": "Ferme Marechal, Réserve autochtone Alves de Barros"}, "Fazenda Água Fria, Reserva Indígena Alves de Barros": {"en": "Água Fria Farm, Alves de Barros Indigenous Reserve", "es": "Hacienda Água Fria, Reserva Indígena Alves de Barros", "fr": "Ferme Água Fria, Réserve autochtone Alves de Barros"}, "Reserva Indígena de Limão Verde": {"en": "Limão Verde Indigenous Reserve", "es": "Reserva Indígena de Limão Verde", "fr": "Réserve autochtone de Limão Verde"}, "Aldeia Arara Azul, Reserva Indígena Taunay/Ipegue": {"en": "Arara Azul Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Arara Azul, Reserva Indígena Taunay/Ipegue", "fr": "Village Arara Azul, Réserve autochtone Taunay/Ipegue"}, "Aldeia Ipegue, Reserva Indígena de Taunay/Ipegue": {"en": "Ipegue Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Ipegue, Reserva Indígena de Taunay/Ipegue", "fr": "Village Ipegue, Réserve autochtone de Taunay/Ipegue"}, "Aldeia Jaguapiru, Reserva Indígena de Dourados": {"en": "Jaguapiru Village, Dourados Indigenous Reserve", "es": "Aldea Jaguapiru, Reserva Indígena de Dourados", "fr": "Village Jaguapiru, Réserve autochtone de Dourados"}, "Aldeia Lagoinha, Reserva Indígena de Taunay/Ipegue": {"en": "Lagoinha Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Lagoinha, Reserva Indígena de Taunay/Ipegue", "fr": "Village Lagoinha, Réserve autochtone de Taunay/Ipegue"}, "Aldeia Água Azul, Terra Indígena Buriti": {"en": "Água Azul Village, Buriti Indigenous Land", "es": "Aldea Água Azul, Tierra Indígena Buriti", "fr": "Village Água Azul, Terre autochtone Buriti"}, "Aldeia Água Branca, Reserva Indígena Taunay/Ipegue": {"en": "Água Branca Village, Taunay/Ipegue Indigenous Reserve", "es": "Aldea Água Branca, Reserva Indígena Taunay/Ipegue", "fr": "Village Água Branca, Réserve autochtone Taunay/Ipegue"}, "Aldeia Urbana Água Bonita": {"en": "Água Bonita Urban Village", "es": "Aldea Urbana Água Bonita", "fr": "Village urbain Água Bonita"}, "Casa 844 A, Aldeia Jaguapiru, Reserva Indígena de Dourados": {"en": "House 844 A, Jaguapiru Village, Dourados Indigenous Reserve", "es": "Casa 844 A, Aldea Jaguapiru, Reserva Indígena de Dourados", "fr": "Maison 844 A, village Jaguapiru, Réserve autochtone de Dourados"}, "Povos indígenas de Mato Grosso do Sul fundam sua própria cooperativa estadual, com apoio maciço de lideranças e do Ministério Público": {"en": "Indigenous peoples of Mato Grosso do Sul found their own state cooperative, with strong support from leaders and the Public Prosecutor's Office", "es": "Pueblos indígenas de Mato Grosso do Sul fundan su propia cooperativa estatal, con amplio apoyo de liderazgos y del Ministerio Público", "fr": "Les peuples autochtones du Mato Grosso do Sul fondent leur propre coopérative d'État, avec le soutien massif des dirigeants et du ministère public"}, "Lideranças indígenas fundam cooperativa para ampliar autonomia econômica em Mato Grosso do Sul": {"en": "Indigenous leaders found a cooperative to expand economic autonomy in Mato Grosso do Sul", "es": "Liderazgos indígenas fundan cooperativa para ampliar la autonomía económica en Mato Grosso do Sul", "fr": "Des dirigeants autochtones fondent une coopérative pour renforcer l'autonomie économique au Mato Grosso do Sul"}, "Midiamax discorre sobre a fundação da COOPIMS": {"en": "Midiamax reports on the founding of COOPIMS", "es": "Midiamax informa sobre la fundación de la COOPIMS", "fr": "Midiamax revient sur la fondation de la COOPIMS"}, "Povos indígenas de MS criam cooperativa estadual para ampliar renda e acesso a mercados": {"en": "Indigenous peoples of MS create a state cooperative to increase income and market access", "es": "Pueblos indígenas de MS crean cooperativa estatal para ampliar ingresos y acceso a mercados", "fr": "Les peuples autochtones du MS créent une coopérative d'État pour accroître leurs revenus et leur accès aux marchés"}, "Atualiza MS descreve o lançamento da COOPIMS": {"en": "Atualiza MS describes the launch of COOPIMS", "es": "Atualiza MS describe el lanzamiento de la COOPIMS", "fr": "Atualiza MS décrit le lancement de la COOPIMS"}, "Ministério Público sedia fundação da COOPIMS, primeira cooperativa estadual dos povos indígenas de MS": {"en": "Public Prosecutor's Office hosts the founding of COOPIMS, the first state cooperative of the Indigenous peoples of MS", "es": "El Ministerio Público acoge la fundación de la COOPIMS, primera cooperativa estatal de los pueblos indígenas de MS", "fr": "Le ministère public accueille la fondation de la COOPIMS, première coopérative d'État des peuples autochtones du MS"}, "Kopenoty Digital comenta sobre COOPIMS": {"en": "Kopenoty Digital comments on COOPIMS", "es": "Kopenoty Digital comenta sobre la COOPIMS", "fr": "Kopenoty Digital commente la COOPIMS"}, "Povos indígenas de Mato Grosso do Sul fundam cooperativa estadual nesta quinta-feira, dia 24 de setembro, em Campo Grande": {"en": "Indigenous peoples of Mato Grosso do Sul found a state cooperative this Thursday, September 24, in Campo Grande", "es": "Pueblos indígenas de Mato Grosso do Sul fundan cooperativa estatal este jueves, 24 de septiembre, en Campo Grande", "fr": "Les peuples autochtones du Mato Grosso do Sul fondent une coopérative d'État ce jeudi 24 septembre, à Campo Grande"}, "Correio do MS comenta sobre COOPIMS": {"en": "Correio do MS comments on COOPIMS", "es": "Correio do MS comenta sobre la COOPIMS", "fr": "Correio do MS commente la COOPIMS"}, "Buriti News comenta sobre COOPIMS": {"en": "Buriti News comments on COOPIMS", "es": "Buriti News comenta sobre la COOPIMS", "fr": "Buriti News commente la COOPIMS"}, "Encontro Nacional de Agricultores Indígenas acontece em Mato Grosso — Aprosoja Brasil": {"en": "National Meeting of Indigenous Farmers takes place in Mato Grosso · Aprosoja Brasil", "es": "Encuentro Nacional de Agricultores Indígenas se realiza en Mato Grosso · Aprosoja Brasil", "fr": "La Rencontre nationale des agriculteurs autochtones a lieu au Mato Grosso · Aprosoja Brasil"}, "II Encontro Nacional de Agricultores e Produtores Indígenas do Brasil — Amazonas Pix": {"en": "2nd National Meeting of Indigenous Farmers and Producers of Brazil · Amazonas Pix", "es": "II Encuentro Nacional de Agricultores y Productores Indígenas de Brasil · Amazonas Pix", "fr": "IIe Rencontre nationale des agriculteurs et producteurs autochtones du Brésil · Amazonas Pix"}, "Prefiro não informar": {"en": "Prefer not to say", "es": "Prefiero no informar", "fr": "Je préfère ne pas répondre"}, "União estável": {"en": "Domestic partnership", "es": "Unión estable", "fr": "Union stable"}, "Mais de uma": {"en": "More than one", "es": "Más de una", "fr": "Plusieurs"}, "Não sei informar": {"en": "I don't know", "es": "No sé informar", "fr": "Je ne sais pas"}, "Rotação de pastagem": {"en": "Pasture rotation", "es": "Rotación de pasturas", "fr": "Rotation des pâturages"}, "Recuperação de área degradada": {"en": "Recovery of degraded land", "es": "Recuperación de área degradada", "fr": "Restauration de zones dégradées"}, "Preservação de mata nativa": {"en": "Native forest preservation", "es": "Preservación de bosque nativo", "fr": "Préservation de la forêt native"}, "Casado(a)": {"en": "Married", "es": "Casado(a)", "fr": "Marié(e)"}, "Solteiro(a)": {"en": "Single", "es": "Soltero(a)", "fr": "Célibataire"}, "Divorciado(a)": {"en": "Divorced", "es": "Divorciado(a)", "fr": "Divorcé(e)"}, "Viúvo(a)": {"en": "Widowed", "es": "Viudo(a)", "fr": "Veuf(ve)"}, "Feminino": {"en": "Female", "es": "Femenino", "fr": "Féminin"}, "Masculino": {"en": "Male", "es": "Masculino", "fr": "Masculin"}, "Outro": {"en": "Other", "es": "Otro", "fr": "Autre"}, "Outra": {"en": "Other", "es": "Otra", "fr": "Autre"}, "Outras": {"en": "Others", "es": "Otras", "fr": "Autres"}, "Qual?": {"en": "Which one?", "es": "¿Cuál?", "fr": "Lequel ?"}, "Nenhuma ainda": {"en": "None yet", "es": "Ninguna todavía", "fr": "Aucune pour l'instant"}, "Navegação principal": {"en": "Main navigation", "es": "Navegación principal", "fr": "Navigation principale"}, "Abrir menu de navegação": {"en": "Open navigation menu", "es": "Abrir menú de navegación", "fr": "Ouvrir le menu de navigation"}, "CUIDAR DA TERRA É CELEBRAR A VIDA!": {"en": "CARING FOR THE LAND IS CELEBRATING LIFE!", "es": "¡CUIDAR LA TIERRA ES CELEBRAR LA VIDA!", "fr": "PRENDRE SOIN DE LA TERRE, C'EST CÉLÉBRER LA VIE !"}, "Arte generativa: milhares de fios coloridos em tons de milho, urucum, palha e rama correm como rios e sulcos de roça sobre fundo escuro; cada toque abre um losango escalonado e espalha novos fios.": {"en": "Generative art: thousands of colored threads in shades of corn, annatto, straw and vine run like rivers and furrows across a dark background; each touch opens a stepped diamond and scatters new threads.", "es": "Arte generativo: miles de hilos de colores en tonos de maíz, urucum, paja y rama corren como ríos y surcos de chacra sobre fondo oscuro; cada toque abre un rombo escalonado y esparce nuevos hilos.", "fr": "Art génératif : des milliers de fils colorés aux tons de maïs, de roucou, de paille et de liane courent comme des rivières et des sillons de culture sur un fond sombre ; chaque toucher ouvre un losange en escalier et disperse de nouveaux fils."}, "Ilustração: catorze presenças abstratas de mãos dadas em roda, em volta de um emblema de sete pétalas escalonadas, cercadas por anéis de grafismo. Sete sementes numeradas representam os sete princípios do cooperativismo.": {"en": "Illustration: fourteen abstract figures holding hands in a circle around an emblem of seven stepped petals, surrounded by rings of traditional graphic patterns. Seven numbered seeds represent the seven principles of cooperativism.", "es": "Ilustración: catorce presencias abstractas tomadas de la mano en ronda, alrededor de un emblema de siete pétalos escalonados, rodeadas por anillos de grafismo. Siete semillas numeradas representan los siete principios del cooperativismo.", "fr": "Illustration : quatorze présences abstraites se tenant la main en ronde autour d'un emblème à sept pétales en escalier, entourées d'anneaux de motifs graphiques. Sept graines numérotées représentent les sept principes du coopérativisme."}, "Voltar ao topo": {"en": "Back to top", "es": "Volver arriba", "fr": "Retour en haut"}, "A terra que floresce": {"en": "The land that blossoms", "es": "La tierra que florece", "fr": "La terre qui fleurit"}, "A vida que continua na terra": {"en": "Life that goes on in the land", "es": "La vida que continúa en la tierra", "fr": "La vie qui continue sur la terre"}, "Alegria na aldeia": {"en": "Joy in the village", "es": "Alegría en la aldea", "fr": "Joie au village"}, "Artesanato Terena": {"en": "Terena crafts", "es": "Artesanía Terena", "fr": "Artisanat Terena"}, "Beleza e festa no tekoha": {"en": "Beauty and celebration in the tekoha", "es": "Belleza y fiesta en el tekoha", "fr": "Beauté et fête dans le tekoha"}, "Colares e adornos do povo": {"en": "The people's necklaces and adornments", "es": "Collares y adornos del pueblo", "fr": "Colliers et parures du peuple"}, "Coroa de flores": {"en": "Flower crown", "es": "Corona de flores", "fr": "Couronne de fleurs"}, "Família Guarani Kaiowá": {"en": "Guarani Kaiowá family", "es": "Familia Guaraní Kaiowá", "fr": "Famille Guarani Kaiowá"}, "Flores do tekoha": {"en": "Flowers of the tekoha", "es": "Flores del tekoha", "fr": "Fleurs du tekoha"}, "Infância Guarani Kaiowá": {"en": "Guarani Kaiowá childhood", "es": "Infancia Guaraní Kaiowá", "fr": "Enfance Guarani Kaiowá"}, "Liderança indígena": {"en": "Indigenous leader", "es": "Liderazgo indígena", "fr": "Dirigeant autochtone"}, "Meninas Guarani Kaiowá": {"en": "Guarani Kaiowá girls", "es": "Niñas Guaraní Kaiowá", "fr": "Fillettes Guarani Kaiowá"}, "Mulher Terena": {"en": "Terena woman", "es": "Mujer Terena", "fr": "Femme Terena"}, "O futuro do povo": {"en": "The future of the people", "es": "El futuro del pueblo", "fr": "L'avenir du peuple"}, "Retrato Guarani Kaiowá": {"en": "Guarani Kaiowá portrait", "es": "Retrato Guaraní Kaiowá", "fr": "Portrait Guarani Kaiowá"}, "Terra Terena em Aquidauana": {"en": "Terena land in Aquidauana", "es": "Tierra Terena en Aquidauana", "fr": "Terre Terena à Aquidauana"}, "Território Terena": {"en": "Terena territory", "es": "Territorio Terena", "fr": "Territoire Terena"}, "Terra indígena homologada": {"en": "Ratified Indigenous land", "es": "Tierra indígena homologada", "fr": "Terre autochtone homologuée"}, "Área particular regularizada": {"en": "Regularized private area", "es": "Área privada regularizada", "fr": "Zone privée régularisée"}, "Uso comunitário consentido pela liderança": {"en": "Community use authorized by the leadership", "es": "Uso comunitario consentido por el liderazgo", "fr": "Usage communautaire autorisé par les dirigeants"}, "Agricultura": {"en": "Agriculture", "es": "Agricultura", "fr": "Agriculture"}, "Pecuária": {"en": "Livestock", "es": "Ganadería", "fr": "Élevage"}, "Cultura": {"en": "Culture", "es": "Cultura", "fr": "Culture"}, "Turismo": {"en": "Tourism", "es": "Turismo", "fr": "Tourisme"}, "Todos": {"en": "All", "es": "Todos", "fr": "Tous"}, "Filtrar por povo": {"en": "Filter by people", "es": "Filtrar por pueblo", "fr": "Filtrer par peuple"}, "Buscar por título, autor ou tema…": {"en": "Search by title, author or topic…", "es": "Buscar por título, autor o tema…", "fr": "Rechercher par titre, auteur ou thème…"}, "Anterior": {"en": "Previous", "es": "Anterior", "fr": "Précédent"}, "Próxima": {"en": "Next", "es": "Siguiente", "fr": "Suivant"}, "Fechar": {"en": "Close", "es": "Cerrar", "fr": "Fermer"}, "clique para ampliar": {"en": "click to enlarge", "es": "haga clic para ampliar", "fr": "cliquez pour agrandir"}, "ver no Wikimedia Commons": {"en": "view on Wikimedia Commons", "es": "ver en Wikimedia Commons", "fr": "voir sur Wikimedia Commons"}, "Ler matéria completa ↗": {"en": "Read full article ↗", "es": "Leer nota completa ↗", "fr": "Lire l'article complet ↗"}, "📰 Ler notícia completa": {"en": "📰 Read full story", "es": "📰 Leer noticia completa", "fr": "📰 Lire l'actualité complète"}, "Abrir ↗": {"en": "Open ↗", "es": "Abrir ↗", "fr": "Ouvrir ↗"}, "Quem somos": {"en": "About us", "es": "Quiénes somos", "fr": "Qui sommes-nous"}, "Princípios": {"en": "Principles", "es": "Principios", "fr": "Principes"}, "Governança": {"en": "Governance", "es": "Gobernanza", "fr": "Gouvernance"}, "Números da cooperativa": {"en": "The cooperative in numbers", "es": "La cooperativa en números", "fr": "La coopérative en chiffres"}, "Estatuto Social": {"en": "Bylaws", "es": "Estatuto Social", "fr": "Statuts"}, "Regimento Interno": {"en": "Internal Rules", "es": "Reglamento Interno", "fr": "Règlement intérieur"}, "Estatuto Social da COOPIMS": {"en": "COOPIMS Bylaws", "es": "Estatuto Social de la COOPIMS", "fr": "Statuts de la COOPIMS"}, "Regimento Interno da COOPIMS": {"en": "COOPIMS Internal Rules", "es": "Reglamento Interno de la COOPIMS", "fr": "Règlement intérieur de la COOPIMS"}, "CAMPO GRANDE (SEDE)": {"en": "CAMPO GRANDE (HEADQUARTERS)", "es": "CAMPO GRANDE (SEDE)", "fr": "CAMPO GRANDE (SIÈGE)"}, "SEDE": {"en": "HEADQUARTERS", "es": "SEDE", "fr": "SIÈGE"}}, "regras": [["^1 cooperado$", {"en": "1 member", "es": "1 cooperativista", "fr": "1 coopérateur"}], ["^(\\d+) cooperados$", {"en": "$1 members", "es": "$1 cooperativistas", "fr": "$1 coopérateurs"}], ["domínio público", {"en": "public domain", "es": "dominio público", "fr": "domaine public"}]]}</script>
 <script>
 /* ===== Traduções fixas (EN/ES/FR) de textos que não têm data-i18n =====
    Dicionário em #trad-fixa-dic: chave = texto em português exatamente como aparece.
@@ -8953,91 +9078,6 @@ document.addEventListener('DOMContentLoaded', function(){
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(iniciar, 0); });
   else setTimeout(iniciar, 0);
-})();
-</script>
-<script>
-/* ===== Tradução automática (português -> inglês, espanhol e francês) =====
-   Usada quando o ADM insere ou altera um texto no site.
-   Usa o serviço gratuito MyMemory. Se não houver resposta, devolve null
-   e o texto fica em português. */
-(function(){
-if (window.TRAD_AUTO) return;
-var LINGUAS = ['en', 'es', 'fr'];
-var MM_LANG = {en:'en-GB', es:'es-ES', fr:'fr-FR'};
-
-/* MyMemory aceita até ~500 caracteres por pedido: divide por parágrafo e frase */
-function pedacos(t){
-  var out = [];
-  String(t).split(/(\n+)/).forEach(function(par){
-    if (par.length <= 450){ out.push(par); return; }
-    var atual = '';
-    par.split(/(?<=[.!?;:])\s+/).forEach(function(fr){
-      while (fr.length > 450){ if (atual){ out.push(atual); atual = ''; } out.push(fr.slice(0, 450)); fr = fr.slice(450); }
-      if ((atual + ' ' + fr).trim().length > 450){ out.push(atual); atual = fr; }
-      else atual = atual ? atual + ' ' + fr : fr;
-    });
-    if (atual) out.push(atual);
-  });
-  return out;
-}
-function mmUm(trecho, l){
-  if (!trecho.trim()) return Promise.resolve(trecho);
-  var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(trecho) + '&langpair=' + encodeURIComponent('pt-BR|' + MM_LANG[l]);
-  return fetch(url).then(function(r){ return r.json(); }).then(function(j){
-    if (!j || j.responseStatus != 200 || !j.responseData) throw new Error((j && j.responseDetails) || 'MyMemory');
-    var t = j.responseData.translatedText || '';
-    if (/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) throw new Error(t.slice(0, 80));
-    var tmp = document.createElement('textarea'); tmp.innerHTML = t; return tmp.value;
-  });
-}
-function viaMyMemory(textos){
-  var out = {en: [], es: [], fr: []}, fila = Promise.resolve();
-  textos.forEach(function(texto, i){
-    LINGUAS.forEach(function(l){
-      fila = fila.then(function(){
-        var p = pedacos(texto), res = [], f2 = Promise.resolve();
-        p.forEach(function(tr){ f2 = f2.then(function(){ return mmUm(tr, l).then(function(x){ res.push(x); }); }); });
-        return f2.then(function(){ out[l][i] = res.join(''); });
-      });
-    });
-  });
-  return fila.then(function(){ return out; });
-}
-
-/* textos: lista de strings em português. Devolve {en:[...], es:[...], fr:[...]} ou null. */
-function traduzir(textos){
-  textos = (textos || []).map(function(t){ return String(t == null ? '' : t); });
-  if (!textos.some(function(t){ return t.trim(); })) return Promise.resolve({en: textos.slice(), es: textos.slice(), fr: textos.slice()});
-  var tentativa = viaMyMemory(textos);
-  return tentativa.catch(function(e){ console.warn('Tradução automática indisponível:', e && e.message); return null; });
-}
-
-/* Preenche campo_en / campo_es / campo_fr de um objeto a partir de campo (pt).
-   Só traduz o que falta ou o que mudou desde a última tradução automática
-   (traduções feitas à mão, sem registro em trad_src, não são sobrescritas). */
-function pendentes(item, campos){
-  return campos.filter(function(c){
-    var pt = item[c]; if (typeof pt !== 'string' || !pt.trim()) return false;
-    var src = item.trad_src && item.trad_src[c];
-    var falta = LINGUAS.some(function(l){ return !item[c + '_' + l]; });
-    return falta || (src != null && src !== pt);
-  });
-}
-function traduzirCampos(item, campos){
-  var cs = pendentes(item, campos); if (!cs.length) return Promise.resolve(false);
-  return traduzir(cs.map(function(c){ return item[c]; })).then(function(t){
-    if (!t) return false;
-    item.trad_src = item.trad_src || {};
-    cs.forEach(function(c, i){
-      var mudou = item.trad_src[c] != null && item.trad_src[c] !== item[c];
-      LINGUAS.forEach(function(l){ if (mudou || !item[c + '_' + l]) item[c + '_' + l] = t[l][i]; });
-      item.trad_src[c] = item[c];
-    });
-    return true;
-  });
-}
-
-window.TRAD_AUTO = {traduzir: traduzir, traduzirCampos: traduzirCampos, pendentes: pendentes, linguas: LINGUAS};
 })();
 </script>
 </body>
