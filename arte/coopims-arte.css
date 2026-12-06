@@ -18,10 +18,10 @@
 
 /* ---------- utilidades ---------- */
 .arte-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.arte-credito-ia{font-family:var(--mono);font-size:11px;letter-spacing:.3px;opacity:.75}
+.arte-credito{font-family:var(--mono);font-size:11px;letter-spacing:.3px;opacity:.75}
 
 /* =====================================================================
-   1. TERRITÓRIO VIVO (arte generativa em canvas)
+   1. TERRITÓRIO VIVO (arte programada em canvas)
    ===================================================================== */
 .arte-roca{position:relative;overflow:hidden;background:#14110F;color:#F3EDE2;isolation:isolate;min-height:min(96vh,940px);display:flex;flex-direction:column;justify-content:space-between}
 .arte-roca canvas.arte-tela{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:manipulation;z-index:0}
@@ -49,7 +49,7 @@
 .arte-povos b{display:inline-block;width:.42em;height:.42em;transform:rotate(45deg);background:var(--urucum);align-self:center;flex:none}
 @keyframes arte-fita{to{transform:translateX(-50%)}}
 .arte-roca .arte-legenda{position:relative;z-index:3;padding:12px 0 16px}
-.arte-roca .arte-legenda .arte-credito-ia{color:#BDB3A3}
+.arte-roca .arte-legenda .arte-credito{color:#BDB3A3}
 
 /* =====================================================================
    2. FAIXAS DE GRAFISMO (divisores)
@@ -170,7 +170,7 @@
 @media (max-width:560px){
   .arte-roca{min-height:92vh}
   .arte-roca .arte-texto{padding-top:56px}
-  .arte-roca .arte-legenda .arte-credito-ia{font-size:9.5px}
+  .arte-roca .arte-legenda .arte-credito{font-size:9.5px}
   .arte-roca .arte-contador{top:12px;right:10px}
   .arte-mosaico{grid-template-columns:1fr 1fr;grid-auto-rows:64px;gap:8px}
   .arte-foto,.arte-foto.g-quad,.arte-foto.g-media,.arte-foto.g-alta{grid-column:span 1;grid-row:span 4}

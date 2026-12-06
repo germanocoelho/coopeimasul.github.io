@@ -32,7 +32,7 @@
   function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var r = Math.imul(seed ^ seed >>> 15, 1 | seed); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }
 
   /* =====================================================================
-     TERRITÓRIO VIVO · arte generativa em canvas
+     TERRITÓRIO VIVO · arte programada em canvas
      Milhares de fios seguem um campo de fluxo e desenham, ao vivo, algo
      entre a vista aérea das roças, o curso dos rios e o fio do trançado.
      O cursor desvia os fios; cada toque planta uma semente que abre um
@@ -71,7 +71,7 @@
     var cv = document.createElement('canvas');
     cv.className = 'arte-tela';
     cv.setAttribute('role', 'img');
-    cv.setAttribute('aria-label', 'Arte generativa: milhares de fios coloridos em tons de milho, urucum, palha e rama correm como rios e sulcos de roça sobre fundo escuro; cada toque abre um losango escalonado e espalha novos fios.');
+    cv.setAttribute('aria-label', 'Arte programada: milhares de fios coloridos em tons de milho, urucum, palha e rama correm como rios e sulcos de roça sobre fundo escuro; cada toque abre um losango escalonado e espalha novos fios.');
     sec.insertBefore(cv, sec.firstChild);
     var cx = cv.getContext('2d');
     var W = 0, H = 0, dpr = 1, fios = [], sementes = [], tempo = 0, rolagem = 0;
